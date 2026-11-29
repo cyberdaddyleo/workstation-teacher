@@ -1289,6 +1289,47 @@ small.dupno { display: inline-block; margin-left: 4px; padding: 0 5px; height: 1
 .ai-gate .ai-more { color: var(--ink2); }
 .ai-gate .ai-more svg { width: 12px; height: 12px; margin-left: 2px; transform: rotate(90deg); }
 
+/* ---------- 公式（题目里 $…$ 包起来的 LaTeX，画成 MathML） ---------- */
+.mx { display: inline-block; vertical-align: middle; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 1px; line-height: normal; }
+.mx math { font-family: math, "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", serif; font-size: 1.08em; }
+.mx mtext { font-family: var(--font); }
+.mx-b { display: block; text-align: center; margin: 4px 0; }
+.mx-t { font-family: "Times New Roman", var(--font); }
+.mx-box { border: 1px solid currentColor; padding: 1px 4px; }
+.mx-ph mi { color: #b4b4b0; }
+.mx-lab { display: flex; align-items: center; gap: 4px; }
+.mx-btn { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: #1f63c7; background: var(--blue-soft); margin-left: auto; flex: none; white-space: nowrap; }
+.mx-btn:hover { background: #d8e7fd; }
+.mx-btn svg { width: 14px; height: 14px; }
+.mx-btn.ic { width: 28px; height: 28px; padding: 0; justify-content: center; margin-left: 4px; }
+.mx-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 12.5px; }
+.mx-prev { margin-top: 6px; padding: 7px 12px; background: #fafaf8; border: 1px dashed var(--line2); border-radius: 9px; font-size: 14px; line-height: 1.9; overflow-x: auto; white-space: normal; }
+.mx-prev-l { font-size: 11px; color: var(--ink3); margin-right: 8px; vertical-align: middle; }
+.qe-opt { align-items: flex-start; }
+.qe-opt .qe-l, .qe-opt .btn { margin-top: 3px; }
+.qe-opt-in { flex: 1; min-width: 0; }
+.qe-opt-in .inp { width: 100%; }
+.qk-ans { display: flex; align-items: center; }
+.qk-ans .inp { flex: 1; min-width: 0; }
+.qk-tbl .mx-prev { font-size: 13px; padding: 4px 8px; line-height: 1.7; }
+.qmr-key:has(.mx) { white-space: normal; overflow: visible; }
+.qi-stem-mx { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.q-stem .mx, .q-opts .mx, .q-ans .mx { font-size: 1.02em; }
+/* 插入公式面板（盖在题目编辑弹窗上面） */
+.mxe-wrap { position: fixed; inset: 0; z-index: 96; }
+.mxe-mask { position: absolute; inset: 0; background: rgba(20, 20, 20, .18); animation: fade .15s; }
+.mxe { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 40px); display: flex; flex-direction: column; background: #fff; border-radius: 18px; box-shadow: var(--sh-pop); animation: mpop .2s ease-out; }
+.mxe-body { padding: 8px 22px 4px; overflow-y: auto; }
+.mxe-tabs { margin-bottom: 10px; flex-wrap: wrap; }
+.mxe-btns { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 6px; margin-bottom: 12px; }
+.mxe-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 64px; padding: 6px 4px; border-radius: 10px; background: var(--fill); overflow: hidden; }
+.mxe-b:hover { background: var(--fill2); }
+.mxe-b small { font-size: 11px; color: var(--ink3); white-space: nowrap; }
+.mxe-b .mx { pointer-events: none; overflow: visible; }
+.mxe-out { min-height: 76px; display: flex; align-items: center; justify-content: center; padding: 12px; border-radius: 12px; background: #fafaf8; box-shadow: 0 0 0 1px var(--line) inset; margin-bottom: 8px; overflow-x: auto; }
+.mx-big math { font-size: 1.55em; }
+.mxe-in { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; min-height: 64px; }
+
 </style>
 </head>
 <body>
@@ -3585,7 +3626,7 @@ function markStat(p, m, cid) {
 }
 /* 文字答案比对：去空格、全角转半角、统一乘号减号 */
 function normTxt(t) {
-  return String(t || '').replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); })
+  return mathPlain(String(t || '')).replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); })
     .replace(/[\s　]+/g, '').replace(/[×·∙⋅*]/g, '×').replace(/[−–—－]/g, '-').replace(/[（]/g, '(').replace(/[）]/g, ')').replace(/[，]/g, ',').replace(/[；]/g, ';').replace(/[。．]$/, '').toLowerCase();
 }
 /* 客观题按答案自动判分；主观题返回 null（需要老师或 AI 给分） */
@@ -3603,7 +3644,7 @@ function autoScore(q, a) {
   if (q.type === 'blank') {
     if (!a || !q.ans) return a ? null : 0;
     var ks = String(q.ans).split(/[;；]|\s{2,}/).map(normTxt).filter(Boolean), as = String(a).split(/[;；]|\s{2,}/).map(normTxt);
-    var alt = function (k, v) { return k.split(/或|\/|\|/).some(function (x) { return x && x === v; }); };
+    var alt = function (k, v) { return k === v || k.split(/或|\/|\|/).some(function (x) { return x && x === v; }); };   // 先整体比：答案 1/2 不能拆成 1 或 2
     if (ks.length <= 1) return alt(ks[0] || normTxt(q.ans), normTxt(a)) ? full : null;
     var ok = ks.filter(function (k, i) { return as[i] !== undefined && alt(k, as[i]); }).length;
     return ok === ks.length ? full : round1(full * ok / ks.length);
@@ -4511,7 +4552,7 @@ function mtFromBytes(u8) {
   } catch (e) { }
   return null;
 }
-function mtefDecode(b) { try { var t = mtefParse(b); return t ? mtText(t) : null; } catch (e) { return null; } }
+function mtefDecode(b) { try { var t = mtefParse(b); return t ? MX.fromMTEF(t) : null; } catch (e) { return null; } }
 
 /* ---------- Word 自带公式（OMML）→ 文字 ---------- */
 function ommlText(el) {
@@ -4698,8 +4739,8 @@ function docxExtract(u8) {
     for (var c = e.firstElementChild; c; c = c.nextElementSibling) {
       var n = c.localName;
       if (n === 'r') s += runText(c);
-      else if (n === 'oMath') s += ommlText(c);
-      else if (n === 'oMathPara') s += xKids(c, 'oMath').map(ommlText).join('  ');
+      else if (n === 'oMath') { s += MX.fromOMML(c); warn.eq++; }
+      else if (n === 'oMathPara') { s += xKids(c, 'oMath').map(function (m) { warn.eq++; return MX.fromOMML(m); }).join('  '); }
       else if (n === 'hyperlink' || n === 'ins' || n === 'smartTag' || n === 'fldSimple' || n === 'customXml' || n === 'moveTo' || n === 'bdo' || n === 'dir') s += inline(c);
       else if (n === 'sdt') s += inline(xKid(c, 'sdtContent') || c);
       else if (n === 'AlternateContent') { var ch = xKid(c, 'Choice') || xKid(c, 'Fallback'); if (ch) s += inline(ch); }
@@ -5423,6 +5464,7 @@ var ICON = (function () {
     users: i('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17 14.6c2 .5 3.2 2 3.6 4.4"/>'),
     edit: i('<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/>'),
     chart: i('<path d="M4 20V4M4 20h16"/><path d="M8 16l3.5-4 3 2.5L19 8"/>'),
+    fx: i('<path d="M10.5 4.5c-1.8-.4-3 .5-3.4 2.6L5.6 17c-.4 2.1-1.5 2.9-3.1 2.5"/><path d="M4.5 9.5h6"/><path d="M13.5 10.5l6.5 8M20 10.5l-6.5 8"/>'),
     spark: i('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
     gear: i('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>'),
     search: i('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>', ' width="14" height="14" style="color:#9a9a97"'),
@@ -5799,6 +5841,705 @@ function parseTable(text, keepEmpty) {
   // 粘贴成绩时保留空行（空单元格），否则后面的分数会错位
   return keepEmpty ? rows : rows.filter(function (r) { return !blank(r); });
 }
+
+/* ============================================================
+   公式：题目里的公式存成 $…$ 包起来的 LaTeX，显示时画成真正的公式（浏览器自带的 MathML）
+   - Word 自带公式（OMML）、MathType 公式导入时转成 LaTeX；简单的（x²、h₀）仍是普通文字
+   - 从 Word、网页复制带公式的内容粘贴进输入框，公式自动转好
+   - 「插入公式」面板：点按钮就能输入分数、根号、上下标、方程组等，边打边预览
+   - 浏览器不支持 MathML 时，退回成普通文字（a/b、√、x²）
+   ============================================================ */
+var MX = (function () {
+  var OPS = '+-−=<>≤≥≠≈≡×÷·±∓→←↔⇒⇐⇔↑↓∈∉⊂⊃⊆⊇∪∩∥⊥∠△∵∴()[]|,;:!/°%′″‴…⋯∼≌∽⇌⟶∘⊙∝≪≫∑∏∫∮⌒⌢‖⟨⟩{}';
+  var SYM = {
+    alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', varpi: 'ϖ', rho: 'ρ', varrho: 'ϱ', sigma: 'σ', varsigma: 'ς', tau: 'τ', upsilon: 'υ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+    Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+    infty: '∞', partial: '∂', nabla: '∇', emptyset: '∅', varnothing: '∅', ell: 'ℓ', hbar: 'ℏ', triangle: '△', angle: '∠', square: '□', Box: '□', bigstar: '★', degree: '°', prime: '′', backslash: '\\', imath: 'ı', forall: '∀', exists: '∃', neg: '¬', lnot: '¬'
+  };
+  var OPC = {
+    times: '×', div: '÷', cdot: '·', pm: '±', mp: '∓', ast: '∗', star: '⋆', circ: '∘', bullet: '∙', odot: '⊙', oplus: '⊕', otimes: '⊗',
+    le: '≤', leq: '≤', leqslant: '≤', ge: '≥', geq: '≥', geqslant: '≥', ne: '≠', neq: '≠', approx: '≈', equiv: '≡', sim: '∼', simeq: '≃', cong: '≌', propto: '∝', ll: '≪', gg: '≫', lt: '<', gt: '>',
+    in: '∈', notin: '∉', ni: '∋', subset: '⊂', supset: '⊃', subseteq: '⊆', supseteq: '⊇', subsetneqq: '⫋', cup: '∪', cap: '∩', setminus: '∖', mid: '∣', parallel: '∥', perp: '⊥', because: '∵', therefore: '∴', land: '∧', lor: '∨', wedge: '∧', vee: '∨',
+    to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔', longrightarrow: '⟶', longleftarrow: '⟵', iff: '⟺', implies: '⟹', mapsto: '↦', uparrow: '↑', downarrow: '↓', rightleftharpoons: '⇌', nearrow: '↗', searrow: '↘',
+    cdots: '⋯', ldots: '…', dots: '…', vdots: '⋮', ddots: '⋱', colon: ':', vert: '|', Vert: '‖', lbrace: '{', rbrace: '}', langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉', frown: '⌢', smile: '⌣', backsim: '∽', S: '§'
+  };
+  var BIG = { sum: '∑', prod: '∏', coprod: '∐', int: '∫', iint: '∬', iiint: '∭', oint: '∮', bigcup: '⋃', bigcap: '⋂' };
+  var FN = 'sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh log lg ln exp lim max min sup inf det deg dim gcd arg ker'.split(' ');
+  var LIMOP = { lim: 1, max: 1, min: 1, sup: 1, inf: 1 };
+  var ACC = { hat: '^', widehat: '^', bar: '‾', overline: '‾', tilde: '~', widetilde: '~', dot: '˙', ddot: '¨', vec: '→', overrightarrow: '→', overleftarrow: '←', overleftrightarrow: '↔', check: 'ˇ', breve: '˘', acute: '´', grave: '\u0060', overarc: '⌒', wideparen: '⏜' };
+  var DEL = { '(': '(', ')': ')', '[': '[', ']': ']', '\\{': '{', '\\}': '}', '\\lbrace': '{', '\\rbrace': '}', '|': '|', '\\|': '‖', '\\Vert': '‖', '\\vert': '|', '\\langle': '⟨', '\\rangle': '⟩', '\\lfloor': '⌊', '\\rfloor': '⌋', '\\lceil': '⌈', '\\rceil': '⌉', '.': '', '/': '/', '<': '⟨', '>': '⟩', '⟨': '⟨', '⟩': '⟩', '‖': '‖', '{': '{', '}': '}' };
+
+  function x(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function isCJK(c) { return /[\u3000-\u9fff\uff00-\uffef]/.test(c); }
+
+  /* ---------- LaTeX → MathML ---------- */
+  function Parser(s, o) { this.s = s; this.i = 0; this.o = o || {}; }
+  var P = Parser.prototype;
+  P.peek = function () { return this.s[this.i]; };
+  P.ws = function () { while (this.i < this.s.length && /\s/.test(this.s[this.i])) this.i++; };
+  P.cmd = function () {   // 读一个 \命令，返回名字（不含 \）
+    var s = this.s, j = this.i + 1;
+    if (/[a-zA-Z]/.test(s[j] || '')) { while (j < s.length && /[a-zA-Z]/.test(s[j])) j++; var n = s.slice(this.i + 1, j); this.i = j; return n; }
+    this.i = j + 1; return s[j] || '';
+  };
+  P.group = function () {   // 必选参数：{...} 或单个记号
+    this.ws();
+    var c = this.peek();
+    if (c === '{') { this.i++; var sv = this.inScript; this.inScript = false; var r = this.seq('}'); this.inScript = sv; if (this.peek() === '}') this.i++; return r.length ? this.row(r) : this.ph(); }
+    if (c === undefined || c === '}' || c === '&') return this.ph();
+    if (c === '\\') return this.atom();
+    this.i++;
+    return this.tok(c);
+  };
+  P.raw = function () {   // {文字} 原样取出
+    this.ws();
+    if (this.peek() !== '{') { var c = this.s[this.i++] || ''; return c; }
+    var d = 0, st = ++this.i;
+    for (; this.i < this.s.length; this.i++) { var ch = this.s[this.i]; if (ch === '\\') { this.i++; continue; } if (ch === '{') d++; else if (ch === '}') { if (!d) break; d--; } }
+    var out = this.s.slice(st, this.i); this.i++; return out;
+  };
+  P.opt = function () {   // 可选参数 [...]
+    this.ws();
+    if (this.peek() !== '[') return null;
+    this.i++; var r = this.seq(']'); if (this.peek() === ']') this.i++; return r;
+  };
+  P.ph = function () { return this.o.ph ? '<mrow class="mx-ph"><mi mathvariant="normal">□</mi></mrow>' : '<mrow></mrow>'; };
+  P.row = function (a) { return a.length === 1 ? a[0] : '<mrow>' + a.join('') + '</mrow>'; };
+  P.tok = function (c) {
+    if (/[0-9]/.test(c)) { var s = this.s, j = this.i; if (!this.inScript) { while (j < s.length && /[0-9.]/.test(s[j]) && !(s[j] === '.' && !/[0-9]/.test(s[j + 1] || ''))) j++; } var n = c + s.slice(this.i, j); this.i = j; return '<mn>' + n + '</mn>'; }
+    if (/[a-zA-Z]/.test(c)) return '<mi>' + c + '</mi>';
+    if (c === '-') return '<mo>−</mo>';
+    if (c === '*') return '<mo>×</mo>';
+    if (c === "'") return '<mo>′</mo>';
+    if (c === '~') return '<mspace width="0.3em"></mspace>';
+    if (c === '<') return '<mo>&lt;</mo>';
+    if (c === '>') return '<mo>&gt;</mo>';
+    if (c === '&') return '<mo>&amp;</mo>';
+    if (/[α-ωΑ-Ωϵϑϕϖϱς∞∂∇∅ℓ□]/.test(c)) return '<mi>' + c + '</mi>';
+    if (/[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(c)) return '<mn>' + c + '</mn>';
+    if (isCJK(c)) { var s2 = this.s, k = this.i; while (k < s2.length && isCJK(s2[k])) k++; var t = c + s2.slice(this.i, k); this.i = k; return '<mtext>' + x(t) + '</mtext>'; }
+    if (OPS.indexOf(c) >= 0) return '<mo' + (c === '(' || c === ')' || c === '[' || c === ']' || c === '|' ? ' stretchy="false"' : '') + '>' + x(c) + '</mo>';
+    return '<mi>' + x(c) + '</mi>';
+  };
+  P.seq = function (stop) {
+    var out = [];
+    for (var g = 0; g < 5000; g++) {
+      this.ws();
+      var c = this.peek();
+      if (c === undefined) break;
+      if (stop && c === stop) break;
+      if (c === '}' && stop !== '}') { this.i++; continue; }
+      if (c === '&' && this.inTable) break;
+      if (c === '\\' && this.s[this.i + 1] === '\\' && this.inTable) break;
+      if (c === '\\' && /^\\(right|end)\b/.test(this.s.slice(this.i))) break;
+      if (c === ']' && stop === ']') break;
+      if (c === '^' || c === '_') { out.push(this.scripts('<mrow></mrow>', false)); continue; }
+      var a = this.atom();
+      if (a === null) continue;
+      if (a === '\u0000style') { out.push('<mstyle displaystyle="true">' + this.row(this.seq(stop)) + '</mstyle>'); break; }
+      out.push(this.scripts(a, this.lastBig));
+    }
+    return out;
+  };
+  P.scripts = function (base, big) {
+    var sub = null, sup = null;
+    for (var g = 0; g < 6; g++) {
+      this.ws();
+      var c = this.peek();
+      if (c === '^' && sup === null) { this.i++; this.inScript = true; sup = this.group(); this.inScript = false; }
+      else if (c === '_' && sub === null) { this.i++; this.inScript = true; sub = this.group(); this.inScript = false; }
+      else if (c === "'" && sup === null) { var n = 0; while (this.peek() === "'") { this.i++; n++; } sup = '<mo>' + ['′', '″', '‴'][Math.min(n, 3) - 1] + '</mo>'; }
+      else break;
+    }
+    this.lastBig = false;
+    if (sub === null && sup === null) return base;
+    if (big) {
+      if (sub !== null && sup !== null) return '<munderover>' + base + sub + sup + '</munderover>';
+      return sub !== null ? '<munder>' + base + sub + '</munder>' : '<mover>' + base + sup + '</mover>';
+    }
+    if (sub !== null && sup !== null) return '<msubsup>' + base + sub + sup + '</msubsup>';
+    return sub !== null ? '<msub>' + base + sub + '</msub>' : '<msup>' + base + sup + '</msup>';
+  };
+  P.delim = function () {
+    this.ws();
+    var s = this.s, c = s[this.i];
+    if (c === '\\') { var st = this.i, n = this.cmd(); return DEL['\\' + n] !== undefined ? DEL['\\' + n] : (OPC[n] || ''); }
+    this.i++;
+    return DEL[c] !== undefined ? DEL[c] : c;
+  };
+  P.env = function (name) {
+    var ali = name.replace(/\*$/, '');
+    if (ali === 'array') this.raw();
+    this.inTable = (this.inTable || 0) + 1;
+    var rows = [], cells = [], guard = 0;
+    while (this.i < this.s.length && guard++ < 400) {
+      cells.push(this.row(this.seq()));
+      var c = this.peek();
+      if (c === '&') { this.i++; continue; }
+      if (c === '\\' && this.s[this.i + 1] === '\\') { this.i += 2; this.opt(); rows.push(cells); cells = []; continue; }
+      if (/^\\end\b/.test(this.s.slice(this.i))) { this.i += 4; this.raw(); break; }
+      break;
+    }
+    if (cells.length && !(cells.length === 1 && cells[0] === '<mrow></mrow>')) rows.push(cells);
+    this.inTable--;
+    var left = /^(cases|aligned|align|gathered|gather|split|eqnarray|alignedat)$/.test(ali) ? 'left' : 'center';
+    var t = '<mtable columnspacing="1em" rowspacing="0.25em"' + (left === 'left' ? ' columnalign="left"' : '') + '>' + rows.map(function (r) { return '<mtr>' + r.map(function (c2) { return '<mtd>' + c2 + '</mtd>'; }).join('') + '</mtr>'; }).join('') + '</mtable>';
+    var f = { cases: ['{', ''], pmatrix: ['(', ')'], bmatrix: ['[', ']'], Bmatrix: ['{', '}'], vmatrix: ['|', '|'], Vmatrix: ['‖', '‖'] }[ali];
+    if (f) return '<mrow>' + (f[0] ? '<mo stretchy="true">' + x(f[0]) + '</mo>' : '') + t + (f[1] ? '<mo stretchy="true">' + x(f[1]) + '</mo>' : '') + '</mrow>';
+    return t;
+  };
+  P.atom = function () {
+    this.ws();
+    var c = this.peek();
+    if (c === undefined) return this.ph();
+    if (c === '{') { this.i++; var inner = this.seq('}'); if (this.peek() === '}') this.i++; return inner.length ? this.row(inner) : this.ph(); }
+    if (c !== '\\') { this.i++; return this.tok(c); }
+    var n = this.cmd(), a, b;
+    if (n === 'frac' || n === 'dfrac' || n === 'tfrac' || n === 'cfrac') { a = this.group(); b = this.group(); return '<mfrac' + (n === 'dfrac' ? ' displaystyle="true"' : '') + '>' + a + b + '</mfrac>'; }
+    if (n === 'binom' || n === 'dbinom') { a = this.group(); b = this.group(); return '<mrow><mo>(</mo><mfrac linethickness="0">' + a + b + '</mfrac><mo>)</mo></mrow>'; }
+    if (n === 'sqrt') { var ix = this.opt(); a = this.group(); return ix && ix.length ? '<mroot>' + a + this.row(ix) + '</mroot>' : '<msqrt>' + a + '</msqrt>'; }
+    if (n === 'left') { var l = this.delim(), body = this.seq(), r = ''; if (/^\\right\b/.test(this.s.slice(this.i))) { this.i += 6; r = this.delim(); } return '<mrow>' + (l ? '<mo stretchy="true" lspace="0.05em" rspace="0.05em">' + x(l) + '</mo>' : '') + body.join('') + (r ? '<mo stretchy="true" lspace="0.05em" rspace="0.05em">' + x(r) + '</mo>' : '') + '</mrow>'; }
+    if (n === 'right') { this.delim(); return null; }
+    if (n === 'begin') { var en = this.raw(); return this.env(en); }
+    if (n === 'end') { this.raw(); return null; }
+    if (n === 'text' || n === 'textrm' || n === 'mbox' || n === 'textup' || n === 'hbox') return '<mtext>' + x(this.raw().replace(/\\([{}%$#&_])/g, '$1')) + '</mtext>';
+    if (n === 'textbf') return '<mtext mathvariant="bold">' + x(this.raw()) + '</mtext>';
+    if (n === 'mathrm' || n === 'operatorname' || n === 'rm' || n === 'mathup') { var rt = this.raw(); return '<mi mathvariant="normal">' + x(rt.replace(/\\[a-zA-Z]+/g, '').replace(/[{}]/g, '')) + '</mi>'; }
+    if (n === 'mathbf' || n === 'bf' || n === 'boldsymbol' || n === 'bm') { a = this.group(); return '<mstyle mathvariant="bold">' + a + '</mstyle>'; }
+    if (n === 'mathit' || n === 'mathbb' || n === 'mathcal' || n === 'mathscr' || n === 'mathsf') { a = this.group(); return a; }
+    if (ACC[n] !== undefined) {
+      a = this.group();
+      var ch = ACC[n], wide = n === 'overline' || n === 'overrightarrow' || n === 'overleftarrow' || n === 'overleftrightarrow' || n === 'widehat' || n === 'widetilde' || n === 'wideparen' || n === 'overarc';
+      if (n === 'vec' && /<mi>[^<]<\/mi><mi>/.test(a)) wide = true;
+      return '<mover accent="true">' + a + '<mo' + (wide ? ' stretchy="true"' : ' stretchy="false"') + '>' + x(ch) + '</mo></mover>';
+    }
+    if (n === 'underline') { a = this.group(); return '<munder accentunder="true">' + a + '<mo stretchy="true">_</mo></munder>'; }
+    if (n === 'overset' || n === 'stackrel') { a = this.group(); b = this.group(); return '<mover>' + b + a + '</mover>'; }
+    if (n === 'underset') { a = this.group(); b = this.group(); return '<munder>' + b + a + '</munder>'; }
+    if (n === 'overbrace') { a = this.group(); return '<mover>' + a + '<mo stretchy="true">⏞</mo></mover>'; }
+    if (n === 'underbrace') { a = this.group(); return '<munder>' + a + '<mo stretchy="true">⏟</mo></munder>'; }
+    if (n === 'xrightarrow' || n === 'xleftarrow' || n === 'xrightleftharpoons') { var lo = this.opt(); a = this.group(); var ar = '<mo stretchy="true" lspace="0.2em" rspace="0.2em">' + (n === 'xleftarrow' ? '←' : n === 'xrightarrow' ? '⟶' : '⇌') + '</mo>'; return lo ? '<munderover>' + ar + this.row(lo) + a + '</munderover>' : '<mover>' + ar + a + '</mover>'; }
+    if (n === 'boxed' || n === 'fbox') { a = this.group(); return '<mrow class="mx-box">' + a + '</mrow>'; }
+    if (n === 'phantom') { a = this.group(); return '<mphantom>' + a + '</mphantom>'; }
+    if (n === 'color' || n === 'textcolor') { this.raw(); return n === 'textcolor' ? this.group() : null; }
+    if (n === 'displaystyle') return '\u0000style';
+    if (/^(textstyle|scriptstyle|limits|nolimits|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr|biggl|biggr|middle|nonumber|notag|centering|mathop|small|large|Large)$/.test(n)) { if (n === 'middle') { var md = this.delim(); return md ? '<mo stretchy="true">' + x(md) + '</mo>' : null; } return null; }
+    if (n === 'not') { a = this.atom(); return a.replace(/<mo>(.*?)<\/mo>/, function (m0, y) { return '<mo>' + ({ '=': '≠', '∈': '∉', '⊂': '⊄', '≡': '≢', '&lt;': '≮', '&gt;': '≯' }[y] || y + '\u0338') + '</mo>'; }); }
+    if (n === ',' || n === 'thinspace') return '<mspace width="0.17em"></mspace>';
+    if (n === ':' || n === '>' || n === 'medspace') return '<mspace width="0.22em"></mspace>';
+    if (n === ';' || n === 'thickspace') return '<mspace width="0.28em"></mspace>';
+    if (n === ' ' || n === 'space') return '<mspace width="0.3em"></mspace>';
+    if (n === 'quad') return '<mspace width="1em"></mspace>';
+    if (n === 'qquad') return '<mspace width="2em"></mspace>';
+    if (n === '!' || n === 'negthinspace') return null;
+    if (n === '\\') return null;
+    if (n === '{' || n === '}' || n === '%' || n === '$' || n === '#' || n === '&' || n === '_') return '<mo>' + x(n) + '</mo>';
+    if (n === '|') return '<mo>‖</mo>';
+    if (BIG[n]) { this.lastBig = n !== 'int' && n !== 'iint' && n !== 'iiint' && n !== 'oint'; return '<mo largeop="true"' + (this.lastBig ? ' movablelimits="true"' : '') + '>' + BIG[n] + '</mo>'; }
+    if (FN.indexOf(n) >= 0) { if (LIMOP[n]) this.lastBig = true; return '<mi' + (n.length === 1 ? ' mathvariant="normal"' : '') + '>' + n + '</mi>' + (LIMOP[n] ? '' : '<mo>\u2061</mo>'); }
+    if (SYM[n]) return '<mi>' + x(SYM[n]) + '</mi>';
+    if (OPC[n]) return '<mo>' + x(OPC[n]) + '</mo>';
+    return '<mtext>' + x(n) + '</mtext>';
+  };
+  function toMathML(tex, o) {
+    var p = new Parser(String(tex || ''), o), out = [], n = p.s.length;
+    for (var g = 0; g < 200 && p.i < n; g++) {
+      out = out.concat(p.seq());
+      if (p.i >= n) break;
+      var rest = p.s.slice(p.i);   // 多出来的 \right、\end、&、\\ 跳过去接着画
+      if (/^\\right\b/.test(rest)) { p.i += 6; p.delim(); } else if (/^\\end\b/.test(rest)) { p.i += 4; p.raw(); } else if (/^\\\\/.test(rest)) p.i += 2; else p.i++;
+    }
+    return '<math' + (o && o.block ? ' display="block"' : '') + (o && o.small ? '' : ' displaystyle="true"') + '>' + (out.length === 1 ? out[0] : '<mrow>' + out.join('') + '</mrow>') + '</math>';
+  }
+
+  /* ---------- 浏览器能不能画公式 ---------- */
+  var okv = null;
+  function ok() {
+    if (okv !== null) return okv;
+    try {
+      var d = document.createElement('div');
+      d.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden';
+      d.innerHTML = '<math><mspace width="77px" height="23px"></mspace></math>';
+      document.body.appendChild(d);
+      var r = d.firstChild.getBoundingClientRect();
+      okv = Math.abs(r.width - 77) < 3 && Math.abs(r.height - 23) < 3;
+      d.remove();
+    } catch (e) { okv = false; }
+    return okv;
+  }
+
+  /* ---------- 文字里找出 $…$ 公式 ---------- */
+  function looksMath(t) {
+    if (!t || t.length > 600 || /\n\s*\n/.test(t)) return false;
+    if (/\\[a-zA-Z]|[\^_{}]/.test(t)) return true;
+    if (/[a-zA-Z]{3,}\s+[a-zA-Z]{3,}/.test(t)) return false;   // $5 and $10 这种是钱
+    return /[a-zA-Z0-9]/.test(t) && !/^\s|\s$/.test(t);
+  }
+  function split(s) {
+    s = String(s == null ? '' : s);
+    var out = [], i = 0, last = 0;
+    while (i < s.length) {
+      var c = s[i];
+      if (c === '\\' && s[i + 1] === '$') { i += 2; continue; }
+      if (c === '$') {
+        var dbl = s[i + 1] === '$', st = i + (dbl ? 2 : 1), j = st;
+        while (j < s.length && !(s[j] === '$' && s[j - 1] !== '\\')) j++;
+        if (j < s.length) {
+          var t = s.slice(st, j), end = j + (dbl && s[j + 1] === '$' ? 2 : 1);
+          if (looksMath(t)) {
+            if (i > last) out.push({ m: 0, v: s.slice(last, i) });
+            out.push({ m: 1, v: t, b: dbl });
+            i = last = end; continue;
+          }
+        }
+      }
+      i++;
+    }
+    if (last < s.length) out.push({ m: 0, v: s.slice(last) });
+    return out;
+  }
+  function has(s) { return split(s).some(function (p) { return p.m; }); }
+  /* LaTeX → 普通文字（打印降级、判分比对、搜索、AI 提示词以外的纯文字场合） */
+  function texPlain(t) {
+    t = String(t || '');
+    t = t.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, function (m0, y) { return '⦃' + y.split('\\\\').map(function (z) { return z.replace(/&/g, ' ').trim(); }).filter(Boolean).join('，') + '⦄'; });
+    t = t.replace(/\\begin\{([a-zA-Z*]+)\}(\{[^}]*\})?([\s\S]*?)\\end\{\1\}/g, function (m0, e, a, y) { var r = y.split('\\\\').map(function (z) { return z.split('&').map(function (w) { return w.trim(); }).join(' '); }).filter(Boolean).join('；'); return /matrix/.test(e) ? '(' + r + ')' : r; });
+    t = t.replace(/\\overset\s*\{\\frown\}\s*\{([^{}]*)\}/g, '⌒$1').replace(/\\(?:overarc|wideparen)\s*\{([^{}]*)\}/g, '⌒$1');
+    t = t.replace(/\\xrightarrow\s*\{([^{}]*)\}/g, function (m0, y) { return y ? '→(' + y + ')' : '→'; });
+    t = t.replace(/\\overset\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$2$1').replace(/\\underset\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, function (m0, a, b) { return /^lim|max|min$/.test(b) ? b + '(' + a + ')' : b + '_(' + a + ')'; });
+    t = t.replace(/\\(?:overline|bar)\s*\{([^{}]*)\}/g, function (m0, y) { return y.split('').map(function (c) { return c + '\u0305'; }).join(''); });
+    t = t.replace(/\\(?:hat|widehat)\s*\{([^{}]*)\}/g, '$1\u0302').replace(/\\(?:tilde|widetilde)\s*\{([^{}]*)\}/g, '$1\u0303').replace(/\\d?dot\s*\{([^{}]*)\}/g, '$1');
+    t = t.replace(/\\(?:boxed|underline|phantom|mathbf|boldsymbol|bm|mathit)\s*\{([^{}]*)\}/g, '$1').replace(/\\(?:big|Big|bigg|Bigg)[lr]?/g, '');
+    t = t.replace(/\\lim_\{([^{}]*)\}/g, 'lim($1) ').replace(/\\(sum|prod|int)_\{([^{}]*)\}\^\{([^{}]*)\}/g, function (m0, o, a, b) { return { sum: '∑', prod: '∏', int: '∫' }[o] + toSub(a) + toSup(b); });
+    t = t.replace(/\\(?:rightleftharpoons)/g, '⇌').replace(/\\(?:longrightarrow)/g, '⟶').replace(/\\(?:uparrow)/g, '↑').replace(/\\(?:downarrow)/g, '↓').replace(/\\(?:frown)/g, '⌒');
+    var r = deLatex('$' + t + '$');
+    return r.replace(/⦃/g, '{').replace(/⦄/g, '}').replace(/\u2061/g, '').replace(/\s{2,}/g, ' ').trim();
+  }
+  function plain(s) { return split(s).map(function (p) { return p.m ? texPlain(p.v) : p.v; }).join(''); }
+  function one(tex, o) {
+    if (!MX.ok()) return '<span class="mx-t">' + x(texPlain(tex)) + '</span>';
+    try { return '<span class="mx' + (o && o.b ? ' mx-b' : '') + '">' + toMathML(tex, { block: o && o.b, small: o && o.small }) + '</span>'; }
+    catch (e) { return '<span class="mx-t">' + x(texPlain(tex)) + '</span>'; }
+  }
+  /* 带公式的文字 → HTML。o.blank：把 ____ 换成填空横线的 class；o.br：换行变 <br> */
+  function html(s, o) {
+    o = o || {};
+    return split(s).map(function (p) {
+      if (p.m) return one(p.v, p);
+      var t = esc(p.v);
+      if (o.blank) t = t.replace(/_{2,}|＿{2,}/g, '<span class="' + o.blank + '"></span>');
+      if (o.br !== false) t = t.replace(/\n/g, '<br>');
+      return t;
+    }).join('');
+  }
+
+  /* ---------- Word 自带公式（OMML）→ LaTeX；docx 的 XML 和剪贴板里的 HTML 都能用 ---------- */
+  function nm(e) { return String(e.localName || e.nodeName || '').toLowerCase().replace(/^m:/, ''); }
+  function kids(e, name) { var o = []; for (var c = e.firstElementChild; c; c = c.nextElementSibling) if (nm(c) === name) o.push(c); return o; }
+  function kid(e, name) { for (var c = e && e.firstElementChild; c; c = c.nextElementSibling) if (nm(c) === name) return c; return null; }
+  function attr(e, a) { if (!e) return null; var v = e.getAttribute('m:' + a); if (v === null) v = e.getAttribute(a); if (v === null && e.attributes) for (var k = 0; k < e.attributes.length; k++) if (e.attributes[k].name.toLowerCase().replace(/^m:/, '') === a) return e.attributes[k].value; return v; }
+  function val(e, path) { var y = e; for (var i = 0; i < path.length && y; i++) y = kid(y, path[i]); return y ? attr(y, 'val') : null; }
+  function texEsc(s) {
+    return String(s).replace(/[\\{}%#&$_^~]/g, function (c) { return { '\\': '\\backslash ', '{': '\\{', '}': '\\}', '%': '\\%', '#': '\\#', '&': '\\&', '$': '\\$', '_': '\\_', '^': '\\^{}', '~': '\\sim ' }[c]; })
+      .replace(/\u00a0/g, ' ').replace(/[\u200b\u2061-\u2064]/g, '');
+  }
+  function textRun(s, plainStyle) {
+    if (!s) return '';
+    var t = texEsc(s);
+    if (/[\u3000-\u9fff\uff00-\uffef]/.test(s)) return t.replace(/[\u3000-\u9fff\uff00-\uffef][\u3000-\u9fff\uff00-\uffef\s，。、；：！？（）]*/g, function (m0) { return '\\text{' + m0 + '}'; });
+    if (plainStyle && /[a-zA-Z]{2,}/.test(s)) return '\\mathrm{' + t + '}';
+    return t.replace(/\b(sin|cos|tan|cot|log|lg|ln|lim|max|min|exp)\b/g, '\\$1 ');
+  }
+  function rtext(e) {
+    var s = '';
+    for (var n = e.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3) s += n.nodeValue;
+      else if (n.nodeType === 1) { var k = nm(n); if (k === 'rpr' || k === 'ctrlpr' || k === 'w:rpr') continue; if (k === 'br') { s += ' '; continue; } s += rtext(n); }
+    }
+    return s;
+  }
+  var NARY = { '∑': '\\sum', '∏': '\\prod', '∐': '\\coprod', '∫': '\\int', '∬': '\\iint', '∭': '\\iiint', '∮': '\\oint', '⋃': '\\bigcup', '⋂': '\\bigcap' };
+  var DTEX = { '(': '(', ')': ')', '[': '[', ']': ']', '{': '\\{', '}': '\\}', '|': '|', '‖': '\\|', '⟨': '\\langle', '⟩': '\\rangle', '〈': '\\langle', '〉': '\\rangle', '⌊': '\\lfloor', '⌋': '\\rfloor', '⌈': '\\lceil', '⌉': '\\rceil', '': '.' };
+  function dtex(c) { return DTEX[c] !== undefined ? DTEX[c] : texEsc(c); }
+  function grp(t) { return '{' + t + '}'; }
+  function ommlTex(el) {
+    function T(e) {
+      if (!e) return '';
+      var n = nm(e), a, b, c;
+      if (/pr$/.test(n) || n === 'w:rpr') return '';
+      switch (n) {
+        case 'r':
+          var sty = val(e, ['rpr', 'sty']), nor = kid(kid(e, 'rpr') || e, 'nor');
+          return textRun(rtext(e), sty === 'p' || !!nor);
+        case 'f':
+          var ft = val(e, ['fpr', 'type']); a = T(kid(e, 'num')); b = T(kid(e, 'den'));
+          if (ft === 'lin' || ft === 'skw') return a + '/' + b;
+          if (ft === 'noBar' || ft === 'nobar') return '\\begin{matrix}' + a + '\\\\' + b + '\\end{matrix}';
+          return '\\frac' + grp(a) + grp(b);
+        case 'ssup': return grp(T(kid(e, 'e'))) + '^' + grp(T(kid(e, 'sup')));
+        case 'ssub': return grp(T(kid(e, 'e'))) + '_' + grp(T(kid(e, 'sub')));
+        case 'ssubsup': return grp(T(kid(e, 'e'))) + '_' + grp(T(kid(e, 'sub'))) + '^' + grp(T(kid(e, 'sup')));
+        case 'spre': return '{}_' + grp(T(kid(e, 'sub'))) + '^' + grp(T(kid(e, 'sup'))) + grp(T(kid(e, 'e')));
+        case 'rad':
+          var hide = val(e, ['radpr', 'deghide']), dg = T(kid(e, 'deg'));
+          return (hide === '1' || hide === 'on' || hide === 'true' || !dg.trim() || dg.trim() === '2' ? '\\sqrt' : '\\sqrt[' + dg + ']') + grp(T(kid(e, 'e')));
+        case 'd':
+          var bc = val(e, ['dpr', 'begchr']), ec = val(e, ['dpr', 'endchr']), sp = val(e, ['dpr', 'sepchr']), es = kids(e, 'e');
+          bc = bc === null ? '(' : bc; ec = ec === null ? ')' : ec; sp = sp === null ? '|' : sp;
+          if (bc === '{' && !ec && es.length === 1) { var ea = kid(es[0], 'eqarr'); if (ea && kids(es[0], 'eqarr').length === 1 && !es[0].textContent.replace(ea.textContent, '').trim()) return '\\begin{cases}' + kids(ea, 'e').map(T).join('\\\\') + '\\end{cases}'; }
+          return '\\left' + dtex(bc) + es.map(T).join(sp === '|' ? '\\middle|' : texEsc(sp)) + '\\right' + dtex(ec);
+        case 'nary':
+          var ch = val(e, ['narypr', 'chr']), loc = val(e, ['narypr', 'limloc']), sh = val(e, ['narypr', 'subhide']), uh = val(e, ['narypr', 'suphide']);
+          ch = ch === null ? '∫' : ch;
+          var op = NARY[ch] || texEsc(ch), sb = T(kid(e, 'sub')), su = T(kid(e, 'sup'));
+          return op + (loc === 'undOvr' && op === '\\int' ? '\\limits' : '') + (sb && sh !== '1' && sh !== 'on' ? '_' + grp(sb) : '') + (su && uh !== '1' && uh !== 'on' ? '^' + grp(su) : '') + ' ' + grp(T(kid(e, 'e')));
+        case 'func':
+          var fn = T(kid(e, 'fname')).trim(), fw = fn.replace(/\\mathrm\{([a-z]+)\}/, '$1').replace(/^\\?([a-z]+)\s*$/, '$1');
+          if (FN.indexOf(fw) >= 0) fn = '\\' + fw;
+          else if (/^[a-zA-Z]{2,}$/.test(fn)) fn = '\\operatorname{' + fn + '}';
+          return fn + ' ' + T(kid(e, 'e'));
+        case 'limlow':
+          a = T(kid(e, 'e')).trim(); b = T(kid(e, 'lim'));
+          var lw = a.replace(/^\\(mathrm\{)?([a-z]+)\}?\s*$/, '$2');
+          if (LIMOP[lw]) return '\\' + lw + '_' + grp(b);
+          return '\\underset' + grp(b) + grp(a);
+        case 'limupp': return '\\overset' + grp(T(kid(e, 'lim'))) + grp(T(kid(e, 'e')));
+        case 'acc':
+          c = val(e, ['accpr', 'chr']); c = c === null ? '\u0302' : c; a = T(kid(e, 'e'));
+          var many = rtext(kid(e, 'e') || e).replace(/\s/g, '').length > 1;
+          if (c === '→' || c === '\u20D7' || c === '⃑') return (many ? '\\overrightarrow' : '\\vec') + grp(a);
+          if (c === '←' || c === '\u20D6') return '\\overleftarrow' + grp(a);
+          if (c === '⌒' || c === '\u0311' || c === '⌢' || c === '⏜' || c === '\u0361') return '\\overset{\\frown}' + grp(a);
+          if (c === '\u0303' || c === '~' || c === '˜') return (many ? '\\widetilde' : '\\tilde') + grp(a);
+          if (c === '\u0304' || c === '\u0305' || c === '¯' || c === '‾') return '\\overline' + grp(a);
+          if (c === '\u0307' || c === '˙') return '\\dot' + grp(a);
+          if (c === '\u0308' || c === '¨') return '\\ddot' + grp(a);
+          return (many ? '\\widehat' : '\\hat') + grp(a);
+        case 'bar': return (val(e, ['barpr', 'pos']) === 'bot' ? '\\underline' : '\\overline') + grp(T(kid(e, 'e')));
+        case 'groupchr':
+          c = val(e, ['groupchrpr', 'chr']); var pos = val(e, ['groupchrpr', 'pos']); a = T(kid(e, 'e'));
+          c = c === null ? '⏟' : c;
+          if (c === '⏟') return '\\underbrace' + grp(a);
+          if (c === '⏞') return '\\overbrace' + grp(a);
+          var cc = { '→': '\\longrightarrow', '←': '\\longleftarrow', '⇌': '\\rightleftharpoons', '⇋': '\\rightleftharpoons', '↔': '\\leftrightarrow', '═': '=', '=': '=' }[c] || texEsc(c);
+          if (!a.trim()) return cc;
+          return (pos === 'top' ? '\\overset' + grp(cc) : '\\underset' + grp(cc)) + grp(a);
+        case 'borderbox': return '\\boxed' + grp(T(kid(e, 'e')));
+        case 'phant': return val(e, ['phantpr', 'show']) === '0' ? '\\phantom' + grp(T(kid(e, 'e'))) : T(kid(e, 'e'));
+        case 'eqarr': return '\\begin{aligned}' + kids(e, 'e').map(T).join('\\\\') + '\\end{aligned}';
+        case 'm': return '\\begin{matrix}' + kids(e, 'mr').map(function (r) { return kids(r, 'e').map(T).join('&'); }).join('\\\\') + '\\end{matrix}';
+        case 't': return textRun(e.textContent, false);
+        default:
+          var o = '';
+          for (var k = e.firstChild; k; k = k.nextSibling) { if (k.nodeType === 1) o += T(k); else if (k.nodeType === 3 && /\S/.test(k.nodeValue) && n !== 'omath' && n !== 'omathpara' && n !== 'e') o += textRun(k.nodeValue.trim(), false); }
+          return o;
+      }
+    }
+    return tidy(T(el));
+  }
+  function tidy(t) {
+    return t.replace(/\{\{([^{}]*)\}\}/g, '{$1}').replace(/\{([a-zA-Z0-9]|\\[a-zA-Z]+)\}(?=\^|_)/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  }
+  /* 一个公式：结构简单的（x²、h₀、a+b）还是普通文字，有分数、根号、方程组等结构的写成 $LaTeX$ */
+  var STRUCT = /\\(frac|sqrt|left|begin|sum|int|iint|oint|prod|lim|max|min|overline|underline|overset|underset|vec|overrightarrow|overleftarrow|hat|widehat|bar|dot|ddot|tilde|widetilde|underbrace|overbrace|boxed|phantom|bigcup|bigcap|xrightarrow|longrightarrow|rightleftharpoons|operatorname|mathrm)(?![a-zA-Z])/;
+  function pick(text, tex) {
+    text = String(text || '').trim(); tex = String(tex || '').trim();
+    if (!tex) return text;
+    if (!STRUCT.test(tex) && !/\^\(|_\(|\^[^⁰¹²³⁴⁵⁶⁷⁸⁹ⁿⁱ]|_[^₀₁₂₃₄₅₆₇₈₉ₐₑₒₓₕₖₗₘₙₚₛₜᵢⱼᵣᵤᵥ]/.test(text)) return text;
+    return '$' + tex + '$';
+  }
+  function fromOMML(el) {
+    var text = '', tex = '';
+    try { text = ommlText(el); } catch (e) { }
+    try { tex = ommlTex(el); } catch (e2) { tex = ''; }
+    return pick(text, tex);
+  }
+
+  /* ---------- MathType（MTEF）→ LaTeX：和 mtText 一一对应 ---------- */
+  var MTCMD = { '×': '\\times ', '÷': '\\div ', '±': '\\pm ', '≤': '\\le ', '≥': '\\ge ', '≠': '\\ne ', '≈': '\\approx ', '∞': '\\infty ', '∠': '\\angle ', '⊥': '\\perp ', '∥': '\\parallel ', '∵': '\\because ', '∴': '\\therefore ', '∈': '\\in ', '∪': '\\cup ', '∩': '\\cap ', '⊆': '\\subseteq ', '→': '\\to ' };
+  function mtTex(tree) {
+    var ver = tree.ver;
+    function ch(c) { var s = mtChar(c); if (!s) return ''; if (MTCMD[s]) return MTCMD[s]; return textRun(s, false); }
+    function seq(arr) {
+      var s = '', small = false, mode = 0, buf = '';
+      function flush() { if (buf) s += (mode > 0 ? '^' : '_') + grp(buf); buf = ''; }
+      arr.forEach(function (n) {
+        if (n.t === 'size') { flush(); small = n.z === 11 || n.z === 12 || n.z === 14; mode = 0; return; }
+        if (small && n.t === 'char') { if (n.dy) mode = n.dy < 0 ? 1 : -1; if (mode) { buf += node(n); return; } }
+        flush(); s += node(n);
+      });
+      flush();
+      return s;
+    }
+    function node(n) {
+      if (n.t === 'line') return seq(n.k);
+      if (n.t === 'char') {
+        var c = ch(n.c);
+        n.e.forEach(function (e) {
+          if (e.t !== 'emb') return;
+          var m = e.m;
+          if (m === 2) c = '\\dot' + grp(c); else if (m === 3) c = '\\ddot' + grp(c); else if (m === 5) c += "'"; else if (m === 6) c += "''"; else if (m === 18) c += "'''";
+          else if (m === 8) c = '\\tilde' + grp(c); else if (m === 9) c = '\\hat' + grp(c); else if (m === 11 || m === 14) c = '\\vec' + grp(c); else if (m === 12 || m === 15) c = '\\overleftarrow' + grp(c);
+          else if (m === 17) c = '\\bar' + grp(c); else if (m === 19 || m === 20) c = '\\overset{\\frown}' + grp(c); else if (m === 10) c = '\\not ' + c;
+        });
+        return c;
+      }
+      if (n.t === 'pile') return '\\begin{aligned}' + n.k.filter(function (y) { return y.t === 'line'; }).map(node).filter(function (y) { return y.trim(); }).join('\\\\') + '\\end{aligned}';
+      if (n.t === 'matrix') {
+        var cells = n.k.filter(function (y) { return y.t === 'line'; }).map(node), rows = [];
+        for (var r = 0; r < n.r; r++) rows.push(cells.slice(r * n.c, r * n.c + n.c).join('&'));
+        return '\\begin{matrix}' + rows.join('\\\\') + '\\end{matrix}';
+      }
+      if (n.t === 'tmpl') return tmpl(n);
+      return '';
+    }
+    function tmpl(n) {
+      var sel = n.s, v = n.v;
+      if (ver === 3) { sel = MT3_SEL[n.s]; if (sel === 'scr') sel = v === 0 ? 28 : v === 1 ? 27 : 29; if (sel === undefined) sel = -1; }
+      var lines = n.k.filter(function (y) { return y.t === 'line' || y.t === 'pile' || y.t === 'matrix'; }).map(node), chars = n.k.filter(function (y) { return y.t === 'char'; }).map(function (y) { return mtChar(y.c); });
+      var L = function (i) { return lines[i] || ''; };
+      if (sel >= 0 && sel <= 9) {
+        var def = [['⟨', '⟩'], ['(', ')'], ['{', '}'], ['[', ']'], ['|', '|'], ['‖', '‖'], ['⌊', '⌋'], ['⌈', '⌉'], ['⟦', '⟧'], ['(', ')']][sel], l = '', r = '';
+        if (chars.length >= 2) { l = chars[0]; r = chars[1]; }
+        else if (chars.length === 1) { if (/[)\]}⟩⌋⌉]/.test(chars[0])) r = chars[0]; else l = chars[0]; }
+        else { l = def[0]; r = def[1]; }
+        var body = L(0);
+        if (sel === 2 && l && !r && /^\\begin\{aligned\}/.test(body)) return body.replace(/^\\begin\{aligned\}/, '\\begin{cases}').replace(/\\end\{aligned\}$/, '\\end{cases}');
+        return '\\left' + dtex(l) + body + '\\right' + dtex(r);
+      }
+      switch (sel) {
+        case 10: return L(1) && L(1) !== '2' ? '\\sqrt[' + L(1) + ']' + grp(L(0)) : '\\sqrt' + grp(L(0));
+        case 11: return (v & 2) ? L(0) + '/' + L(1) : '\\frac' + grp(L(0)) + grp(L(1));
+        case 12: return '\\underline' + grp(L(0));
+        case 13: return '\\overline' + grp(L(0));
+        case 14: return L(0) ? '\\xrightarrow' + grp(L(0)) : '\\longrightarrow ';
+        case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 22:
+          var op = chars[0] || { 15: '∫', 16: '∑', 17: '∏', 18: '∐', 19: '⋃', 20: '⋂' }[sel] || '';
+          return (NARY[op] || op) + (L(1) ? '_' + grp(L(1)) : '') + (L(2) ? '^' + grp(L(2)) : '') + ' ' + grp(L(0));
+        case 23: var lb = L(0).trim().replace(/^\\/, ''); return LIMOP[lb] ? '\\' + lb + '_' + grp(L(1)) : '\\underset' + grp(L(1)) + grp(L(0));
+        case 24: case 25: case 26: return L(0);
+        case 27: case 28: case 29: return (L(0) ? '_' + grp(L(0)) : '') + (L(1) ? '^' + grp(L(1)) : '');
+        case 30: return '\\langle ' + L(0) + '|' + L(1) + '\\rangle ';
+        case 31: return (L(0).replace(/\\[a-z]+|[{}\s]/g, '').length > 1 ? '\\overrightarrow' : '\\vec') + grp(L(0));
+        case 32: return '\\widetilde' + grp(L(0));
+        case 33: return '\\widehat' + grp(L(0));
+        case 34: return '\\overset{\\frown}' + grp(L(0));
+        default: return lines.join('') + chars.join('');
+      }
+    }
+    return tidy(seq(tree.k).replace(/\s+/g, ' '));
+  }
+  function fromMTEF(tree) {
+    var text = '', tex = '';
+    try { text = mtText(tree); } catch (e) { }
+    try { tex = mtTex(tree); } catch (e2) { tex = ''; }
+    return pick(text, tex);
+  }
+
+  /* ---------- 网页上的 MathML → LaTeX ---------- */
+  function mmlTex(e) {
+    var n = nm(e), ks = [], c;
+    for (c = e.firstElementChild; c; c = c.nextElementSibling) ks.push(c);
+    var A = function (i) { return ks[i] ? mmlTex(ks[i]) : ''; };
+    switch (n) {
+      case 'math': case 'mrow': case 'mstyle': case 'mpadded': case 'mphantom': case 'menclose': case 'merror': case 'mtd': return ks.map(mmlTex).join('');
+      case 'semantics':
+        var an = ks.filter(function (k) { return nm(k) === 'annotation' && /tex/i.test(k.getAttribute('encoding') || ''); })[0];
+        return an ? an.textContent.trim() : A(0);
+      case 'annotation': case 'annotation-xml': return '';
+      case 'mi': case 'mn': return textRun(e.textContent.trim(), false);
+      case 'mo': var t = e.textContent.trim(); return MTCMD[t] || (t === '⁡' ? '' : texEsc(t));
+      case 'mtext': var tt = e.textContent; return /[\u3000-\u9fff]/.test(tt) ? '\\text{' + tt + '}' : tt.trim() ? '\\text{' + texEsc(tt) + '}' : ' ';
+      case 'mspace': return ' ';
+      case 'mfrac': return '\\frac' + grp(A(0)) + grp(A(1));
+      case 'msqrt': return '\\sqrt' + grp(ks.map(mmlTex).join(''));
+      case 'mroot': return '\\sqrt[' + A(1) + ']' + grp(A(0));
+      case 'msup': return grp(A(0)) + '^' + grp(A(1));
+      case 'msub': return grp(A(0)) + '_' + grp(A(1));
+      case 'msubsup': return grp(A(0)) + '_' + grp(A(1)) + '^' + grp(A(2));
+      case 'munder': return /∑|∏|lim|max|min|⋃|⋂/.test(A(0)) ? A(0) + '_' + grp(A(1)) : '\\underset' + grp(A(1)) + grp(A(0));
+      case 'mover':
+        var acc = (ks[1] && ks[1].textContent || '').trim();
+        if (/^[→⃗]$/.test(acc)) return (A(0).length > 1 ? '\\overrightarrow' : '\\vec') + grp(A(0));
+        if (/^[¯‾_―]$/.test(acc)) return '\\overline' + grp(A(0));
+        if (/^[\^ˆ]$/.test(acc)) return '\\hat' + grp(A(0));
+        if (/^[⌒⏜⌢]$/.test(acc)) return '\\overset{\\frown}' + grp(A(0));
+        return /∑|∏|⋃|⋂/.test(A(0)) ? A(0) + '^' + grp(A(1)) : '\\overset' + grp(A(1)) + grp(A(0));
+      case 'munderover': return /∑|∏|∫|⋃|⋂|lim/.test(A(0)) ? A(0) + '_' + grp(A(1)) + '^' + grp(A(2)) : '\\overset' + grp(A(2)) + grp('\\underset' + grp(A(1)) + grp(A(0)));
+      case 'mfenced': var o = e.getAttribute('open'), cl = e.getAttribute('close'); return '\\left' + dtex(o === null ? '(' : o) + ks.map(mmlTex).join(e.getAttribute('separators') || ',') + '\\right' + dtex(cl === null ? ')' : cl);
+      case 'mtable': return '\\begin{matrix}' + ks.map(function (r) { var cs = []; for (var y = r.firstElementChild; y; y = y.nextElementSibling) cs.push(mmlTex(y)); return cs.join('&'); }).join('\\\\') + '\\end{matrix}';
+      case 'mtr': case 'mlabeledtr': return ks.map(mmlTex).join('&');
+      default: return ks.length ? ks.map(mmlTex).join('') : texEsc(e.textContent || '');
+    }
+  }
+
+  /* ---------- 剪贴板：Word / 网页的 HTML → 文字（公式转成 $LaTeX$ 或 x² 这样的文字） ---------- */
+  var BLOCK = /^(p|div|h[1-6]|li|tr|table|ul|ol|blockquote|pre|section|article|dd|dt|header|footer)$/;
+  function fromHTML(h) {
+    h = String(h || '');
+    if (!/msEquation|<m:oMath|<math[\s>]|application\/x-tex|math\/tex/i.test(h)) return null;
+    var eqs = [];
+    h = h.replace(/<!--\[if gte msEquation 12\]>([\s\S]*?)<!\[endif\]-->/gi, function (m0, y) { eqs.push(y); return '<span data-mxeq="' + (eqs.length - 1) + '"></span>'; });
+    h = h.replace(/<!\[if !msEquation\]>[\s\S]*?<!\[endif\]>/gi, '').replace(/<!--\[if[\s\S]*?<!\[endif\]-->/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+    var doc = new DOMParser().parseFromString(h, 'text/html'), out = '';
+    function eq(src) {
+      src = src.replace(/<([a-zA-Z]+:[a-zA-Z]+)([^<>]*?)\/>/g, '<$1$2></$1>');   // <m:begChr m:val="{"/> 这种自闭合的，HTML 不认
+    var d = new DOMParser().parseFromString('<div>' + src + '</div>', 'text/html'), all = d.body.getElementsByTagName('*'), list = [];
+      for (var i = 0; i < all.length; i++) if (nm(all[i]) === 'omath' && !(all[i].parentElement && nm(all[i].parentElement) === 'omath')) list.push(all[i]);
+      return list.map(fromOMML).join(' ');
+    }
+    function walk(e) {
+      for (var n = e.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3) { var tv = n.nodeValue.replace(/[\r\n\t]+/g, ' ').replace(/\u00a0/g, ' '); if (!out || /\n$/.test(out)) tv = tv.replace(/^\s+/, ''); out += tv; continue; }
+        if (n.nodeType !== 1) continue;
+        var k = nm(n);
+        if (k === 'script') { if (/math\/tex/i.test(n.getAttribute('type') || '')) out += '$' + n.textContent.trim() + '$'; continue; }
+        if (k === 'style' || k === 'head' || k === 'title' || k === 'img' || k === 'svg' || k === 'object') continue;
+        if (n.getAttribute('data-mxeq') !== null) { out += eq(eqs[+n.getAttribute('data-mxeq')] || ''); continue; }
+        if (k === 'math') { var tx = tidy(mmlTex(n)); out += tx ? '$' + tx + '$' : ''; continue; }
+        if (/^(omath|omathpara)$/.test(k)) { out += fromOMML(n); continue; }
+        if (/katex-mathml|MathJax_Preview|MJX_Assistive_MathML/.test(n.className || '') && k !== 'math') { var mm = n.getElementsByTagName('math')[0]; if (mm) { out += '$' + tidy(mmlTex(mm)) + '$'; } continue; }
+        if (/katex-html|MathJax_SVG|MathJax_CHTML|mjx-container/.test((n.className || '') + ' ' + k) && n.getElementsByTagName('math').length === 0) continue;
+        if (k === 'br') { out += '\n'; continue; }
+        if (k === 'td' || k === 'th') { walk(n); out += '  '; continue; }
+        var blk = BLOCK.test(k);
+        if (blk && out && !/\n$/.test(out)) out += '\n';
+        walk(n);
+        if (blk && !/\n$/.test(out)) out += '\n';
+      }
+    }
+    walk(doc.body);
+    return out.replace(/[ \u00a0]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\s+$/g, '');
+  }
+
+  return { toMathML: toMathML, ok: ok, split: split, has: has, plain: plain, texPlain: texPlain, html: html, one: one, fromOMML: fromOMML, ommlTex: ommlTex, fromMTEF: fromMTEF, mtTex: mtTex, mmlTex: mmlTex, fromHTML: fromHTML, esc: x };
+})();
+function mathHTML(s, o) { return MX.html(s, o); }
+function mathPlain(s) { return MX.plain(s); }
+
+/* ---------- 粘贴：从 Word、网页复制带公式的内容，进任何输入框都把公式转好 ---------- */
+function mxInsert(el, text, from, to) {
+  var v = el.value, a = from == null ? el.selectionStart : from, b = to == null ? el.selectionEnd : to;
+  if (el.tagName === 'INPUT') text = text.replace(/\s*\n\s*/g, ' ');
+  el.value = v.slice(0, a) + text + v.slice(b);
+  var p = a + text.length; try { el.setSelectionRange(p, p); } catch (e) { }
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+document.addEventListener('paste', function (e) {
+  var t = e.target, cd = e.clipboardData;
+  if (!t || !cd || e.defaultPrevented) return;
+  if (!(t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|)$/.test(t.type || '')))) return;
+  var h = cd.getData('text/html'); if (!h) return;
+  var s = null; try { s = MX.fromHTML(h); } catch (err) { s = null; }
+  if (s === null) return;
+  e.preventDefault();
+  if (t.id === 'mxeIn') s = s.replace(/^\$+|\$+$/g, '').replace(/\$\s*\$/g, ' ');
+  mxInsert(t, s);
+  if (t.id !== 'mxeIn') UI.toast(MX.has(s) ? '公式已经转好，下面能看到效果' : '已粘贴');
+});
+
+/* ---------- 「插入公式」面板 ---------- */
+var MXE_TABS = [
+  ['常用', [['分数', '\\frac{|}{}', '\\frac{a}{b}'], ['根号', '\\sqrt{|}', '\\sqrt{x}'], ['n 次根', '\\sqrt[|]{}', '\\sqrt[3]{x}'], ['上标', '^{|}', 'x^{2}'], ['下标', '_{|}', 'x_{1}'], ['上下标', '_{|}^{}', 'x_{1}^{2}'], ['括号', '\\left(|\\right)', '\\left(x\\right)'], ['中括号', '\\left[|\\right]', '\\left[x\\right]'], ['绝对值', '\\left||\\right|', '\\left|x\\right|'], ['方程组', '\\begin{cases}|\\\\\\end{cases}', '\\begin{cases}x+y=1\\\\x-y=3\\end{cases}'], ['度', '^{\\circ}', '30^{\\circ}'], ['乘', '\\times ', '\\times'], ['除', '\\div ', '\\div'], ['正负', '\\pm ', '\\pm'], ['小于等于', '\\le ', '\\le'], ['大于等于', '\\ge ', '\\ge'], ['不等于', '\\ne ', '\\ne'], ['约等于', '\\approx ', '\\approx'], ['圆周率', '\\pi ', '\\pi']]],
+  ['几何', [['向量', '\\vec{|}', '\\vec{a}'], ['向量 AB', '\\overrightarrow{|}', '\\overrightarrow{AB}'], ['线段', '\\overline{|}', '\\overline{AB}'], ['弧', '\\overset{\\frown}{|}', '\\overset{\\frown}{AB}'], ['角', '\\angle ', '\\angle A'], ['三角形', '\\triangle ', '\\triangle ABC'], ['垂直', '\\perp ', '\\perp'], ['平行', '\\parallel ', '\\parallel'], ['全等', '≌', '≌'], ['相似', '∽', '∽'], ['因为', '\\because ', '\\because'], ['所以', '\\therefore ', '\\therefore'], ['圆', '\\odot ', '\\odot O'], ['sin', '\\sin ', '\\sin\\alpha'], ['cos', '\\cos ', '\\cos\\alpha'], ['tan', '\\tan ', '\\tan\\alpha']]],
+  ['代数', [['求和', '\\sum_{|}^{}', '\\sum_{i=1}^{n}'], ['积分', '\\int_{|}^{}', '\\int_{a}^{b}'], ['极限', '\\lim_{| \\to }', '\\lim_{x\\to 0}'], ['对数', '\\log_{|}', '\\log_{a}x'], ['lg', '\\lg ', '\\lg x'], ['ln', '\\ln ', '\\ln x'], ['属于', '\\in ', '\\in'], ['不属于', '\\notin ', '\\notin'], ['子集', '\\subseteq ', '\\subseteq'], ['真子集', '\\subsetneqq ', '\\subsetneqq'], ['并集', '\\cup ', '\\cup'], ['交集', '\\cap ', '\\cap'], ['空集', '\\varnothing ', '\\varnothing'], ['无穷', '\\infty ', '\\infty'], ['推出', '\\Rightarrow ', '\\Rightarrow'], ['等价', '\\Leftrightarrow ', '\\Leftrightarrow'], ['矩阵', '\\begin{pmatrix}|&\\\\&\\end{pmatrix}', '\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}'], ['组合数', '\\mathrm{C}_{|}^{}', '\\mathrm{C}_{n}^{k}']]],
+  ['物理化学', [['Δ', '\\Delta ', '\\Delta'], ['速度 v₀', 'v_{0}', 'v_{0}'], ['单位', '\\mathrm{|}', '\\mathrm{m/s}'], ['Ω', '\\Omega ', '\\Omega'], ['μ', '\\mu ', '\\mu'], ['λ', '\\lambda ', '\\lambda'], ['ρ', '\\rho ', '\\rho'], ['ω', '\\omega ', '\\omega'], ['反应条件', '\\xrightarrow{|}', '\\xrightarrow{点燃}'], ['可逆', '\\rightleftharpoons ', '\\rightleftharpoons'], ['气体↑', '\\uparrow ', '\\uparrow'], ['沉淀↓', '\\downarrow ', '\\downarrow'], ['离子', '^{|+}', '\\mathrm{Fe}^{3+}'], ['化学式', '\\mathrm{|}', '\\mathrm{H_{2}O}']]],
+  ['希腊字母', 'alpha beta gamma delta epsilon theta lambda mu pi rho sigma varphi omega Delta Sigma Omega'.split(' ').map(function (g) { return [g, '\\' + g + ' ', '\\' + g]; })]
+];
+var MXE = null;
+/* o: { tex, title, onOk(tex) } */
+function mxEditor(o) {
+  mxClose();
+  MXE = { o: o, tab: 0 };
+  var d = document.createElement('div'); d.id = 'mxe'; d.className = 'mxe-wrap';
+  d.innerHTML = '<div class="mxe-mask" data-act="mxe-close"></div><div class="mxe" role="dialog" aria-label="插入公式">' +
+    '<div class="modal-head"><div class="modal-title">' + esc(o.title || '插入公式') + '</div><button class="modal-x" data-act="mxe-close" aria-label="关闭">' + ICON.x + '</button></div>' +
+    '<div class="mxe-body"><div class="seg light mxe-tabs">' + MXE_TABS.map(function (t, i) { return '<button type="button" data-act="mxe-tab" data-i="' + i + '" class="' + (i ? '' : 'on') + '">' + t[0] + '</button>'; }).join('') + '</div>' +
+    '<div class="mxe-btns" id="mxeBtns"></div>' +
+    '<div class="mxe-out" id="mxeOut"></div>' +
+    '<textarea class="ta mxe-in" id="mxeIn" spellcheck="false" placeholder="点上面的按钮，或者直接打：\\frac{1}{2}、x^{2}、\\sqrt{3}；从 Word 复制的公式也可以直接粘贴到这里"></textarea>' +
+    '<div class="hint">点按钮插入，预览里的 □ 是要填的空：光标会停在第一个空里，打完按 Tab 跳到下一个空。改好了按「插入」（Ctrl + Enter）。</div></div>' +
+    '<div class="modal-foot"><button class="btn btn-light" data-act="mxe-close">取消</button><button class="btn btn-dark" data-act="mxe-ok">' + (o.edit ? '改好了' : '插入') + '</button></div></div>';
+  document.body.appendChild(d);
+  var inp = $('#mxeIn'); inp.value = o.tex || '';
+  inp.addEventListener('input', mxePrev);
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); UI.act['mxe-ok'](); }
+    if (e.key === 'Escape') { e.stopPropagation(); mxClose(); }
+    if (e.key === 'Tab') {   // 跳到下一个空 {}，到头了回到开头
+      e.preventDefault();
+      var v = inp.value, from = inp.selectionEnd, re = /\{\}|\[\]/g, m, hit = -1;
+      re.lastIndex = from; m = re.exec(v); if (!m) { re.lastIndex = 0; m = re.exec(v); }
+      if (m) hit = m.index + 1; else hit = v.length;
+      inp.setSelectionRange(hit, hit);
+    }
+  });
+  mxeBtns(); mxePrev();
+  setTimeout(function () { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 30);
+}
+function mxClose() { var d = $('#mxe'); if (d) d.remove(); MXE = null; }
+function mxeBtns() {
+  var b = $('#mxeBtns'); if (!b || !MXE) return;
+  b.innerHTML = MXE_TABS[MXE.tab][1].map(function (t, i) { return '<button type="button" class="mxe-b" data-act="mxe-ins" data-i="' + i + '" title="' + esc(t[0]) + '">' + MX.one(t[2], { small: 1 }) + '<small>' + esc(t[0]) + '</small></button>'; }).join('');
+}
+function mxePrev() {
+  var o = $('#mxeOut'), v = ($('#mxeIn') || {}).value || '';
+  if (!o) return;
+  if (!v.trim()) { o.innerHTML = '<span class="muted">公式预览</span>'; return; }
+  if (!MX.ok()) { o.innerHTML = '<span class="mx-t">' + esc(MX.texPlain(v)) + '</span>'; return; }
+  try { o.innerHTML = '<span class="mx mx-big">' + MX.toMathML(v, { ph: true }) + '</span>'; } catch (e) { o.textContent = MX.texPlain(v); }
+}
+UI.act['mxe-close'] = function () { mxClose(); };
+UI.act['mxe-tab'] = function (el) { MXE.tab = +el.getAttribute('data-i'); $$('.mxe-tabs button').forEach(function (b, i) { b.classList.toggle('on', i === MXE.tab); }); mxeBtns(); };
+UI.act['mxe-ins'] = function (el) {
+  var t = MXE_TABS[MXE.tab][1][+el.getAttribute('data-i')], ins = t[1], inp = $('#mxeIn'), a = inp.selectionStart, b = inp.selectionEnd, sel = inp.value.slice(a, b);
+  var k = ins.indexOf('|'); ins = ins.replace('|', sel);
+  inp.value = inp.value.slice(0, a) + ins + inp.value.slice(b);
+  var p = k >= 0 ? a + k + sel.length : a + ins.length;
+  inp.focus(); inp.setSelectionRange(p, p); mxePrev();
+};
+UI.act['mxe-ok'] = function () {
+  if (!MXE) return;
+  var v = (($('#mxeIn') || {}).value || '').trim().replace(/^\$+|\$+$/g, ''), cb = MXE.o.onOk;
+  mxClose();
+  if (cb) cb(v);
+};
+/* 给一个输入框插公式：光标在已有的 $…$ 里就改这个公式，否则在光标处插入 */
+function mxForField(el, title) {
+  if (!el) return;
+  var v = el.value, pos = el.selectionStart == null ? v.length : el.selectionStart, end = el.selectionEnd == null ? pos : el.selectionEnd, hit = null, i = 0;
+  MX.split(v).forEach(function (p) { var len = p.m ? p.v.length + (p.b ? 4 : 2) : p.v.length; if (p.m && pos >= i && pos <= i + len) hit = { a: i, b: i + len, tex: p.v }; i += len; });
+  mxEditor({ tex: hit ? hit.tex : (end > pos ? v.slice(pos, end) : ''), title: title, edit: !!hit, onOk: function (tex) {
+    el.focus();
+    if (!tex) { if (hit) mxInsert(el, '', hit.a, hit.b); return; }
+    var s = '$' + tex + '$';
+    if (hit) mxInsert(el, s, hit.a, hit.b); else mxInsert(el, s, pos, end);
+  } });
+}
+
+/* 输入框下面的公式预览：带 data-mx 的框，打字时只要里面有 $…$ 就在下面画出来 */
+function mxPrevSync(el) {
+  if (!el || !el.parentNode) return;
+  var nx = el.nextElementSibling;
+  while (nx && nx.classList.contains('mx-btn')) nx = nx.nextElementSibling;
+  var has = MX.has(el.value), box = nx && nx.classList.contains('mx-prev') ? nx : null;
+  if (!has) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.className = 'mx-prev'; var after = el.nextElementSibling && el.nextElementSibling.classList.contains('mx-btn') ? el.nextElementSibling : el; after.parentNode.insertBefore(box, after.nextSibling); }
+  box.innerHTML = '<span class="mx-prev-l">预览</span>' + mathHTML(el.value);
+}
+function mxPrevAll(root) { $$('[data-mx]', root).forEach(mxPrevSync); }
+document.addEventListener('input', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-mx')) mxPrevSync(t); });
+var MXF = null;   // 最近一次点过的、能插公式的输入框
+document.addEventListener('focusin', function (e) { var t = e.target; if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') && t.id !== 'mxeIn') MXF = t; });
+/* 「公式」按钮：sel 是要插到哪个框（几个框都匹配时，插到最近点过的那个） */
+function mxBtn(sel, title, iconOnly) { return '<button type="button" class="mx-btn' + (iconOnly ? ' ic' : '') + '" data-act="mx-open" data-for="' + esc(sel) + '" title="' + esc(title || '插入公式：分数、根号、上下标、方程组…') + '">' + ICON.fx + (iconOnly ? '' : '公式') + '</button>'; }
+UI.act['mx-open'] = function (el) {
+  var sel = el.getAttribute('data-for'), t = null;
+  if (MXF && document.contains(MXF) && sel && MXF.matches(sel)) t = MXF;
+  if (!t && sel) t = $(sel);
+  if (!t) return;
+  mxForField(t);
+};
 
 /* =========================================================
    CHARTS · 轻量 SVG 图表（细线、圆角柱头、浅网格、悬停提示）
@@ -10281,20 +11022,20 @@ function hrFieldHTML(type, key, lab, pre) {
 var QB = { f: { type: '', kp: '', diff: 0, q: '', sort: 'new' }, n: 30, sel: {} };
 
 /* ---------- 题目的显示 ---------- */
-function qStemHTML(q) { return esc(q.stem).replace(/_{2,}|＿{2,}/g, '<span class="q-blank"></span>').replace(/\n/g, '<br>'); }
+function qStemHTML(q) { return mathHTML(q.stem, { blank: 'q-blank' }); }
+function optCols(q) { var mx = Math.max.apply(null, q.opts.map(function (o) { return mathPlain(o).length + (MX.has(o) ? 2 : 0); })); return mx <= 9 ? 4 : mx <= 20 ? 2 : 1; }
 function qOptsHTML(q) {
   if (!q.opts.length) return '';
-  var mx = Math.max.apply(null, q.opts.map(function (o) { return o.length; })), cols = mx <= 9 ? 4 : mx <= 20 ? 2 : 1;
-  return '<div class="q-opts c' + cols + '">' + q.opts.map(function (o, i) { return '<div><b>' + OPT_L[i] + '.</b> ' + esc(o) + '</div>'; }).join('') + '</div>';
+  return '<div class="q-opts c' + optCols(q) + '">' + q.opts.map(function (o, i) { return '<div><b>' + OPT_L[i] + '.</b> ' + mathHTML(o) + '</div>'; }).join('') + '</div>';
 }
 function qImgHTML(q) { if (!q.img) return ''; var u = IMG.url(q.img); return u ? '<img class="q-img" src="' + u + '" alt="题图">' : '<div class="q-img miss">' + (IMG.loaded ? '图片丢失了，可以在编辑里重新上传' : '图片加载中…') + '</div>'; }
 function qDiffHTML(d) { return '<span class="q-diff d' + d + '" title="难度：' + QDIFF[d] + '"><i></i><i></i><i></i></span>'; }
 function qTagsHTML(q, extra) { return '<span class="tag gray">' + qtName(q.type) + '</span>' + qDiffHTML(q.diff) + q.kp.map(function (k) { return '<span class="tag kp">' + esc(k) + '</span>'; }).join('') + (extra || ''); }
 function qAnsHTML(q) {
-  return '<div class="q-ans"><b>答案</b><span>' + (q.ans ? esc(q.ans).replace(/\n/g, '<br>') : '<span class="muted">（还没填答案）</span>') + '</span>' + (q.ana ? '</div><div class="q-ans ana"><b>解析</b><span>' + esc(q.ana).replace(/\n/g, '<br>') + '</span>' : '') + '</div>';
+  return '<div class="q-ans"><b>答案</b><span>' + (q.ans ? mathHTML(q.ans) : '<span class="muted">（还没填答案）</span>') + '</span>' + (q.ana ? '</div><div class="q-ans ana"><b>解析</b><span>' + mathHTML(q.ana) + '</span>' : '') + '</div>';
 }
 function qBodyHTML(q, showAns) { return '<div class="q-stem">' + qStemHTML(q) + '</div>' + qImgHTML(q) + qOptsHTML(q) + (showAns ? qAnsHTML(q) : ''); }
-function qShort(q, n) { var t = String(q.stem || '').replace(/\s+/g, ' '); n = n || 40; return t.length > n ? t.slice(0, n) + '…' : t; }
+function qShort(q, n) { var t = mathPlain(q.stem || '').replace(/\s+/g, ' '); n = n || 40; return t.length > n ? t.slice(0, n) + '…' : t; }
 
 /* ---------- 当前在组的试卷：题库、错题集里「加入试卷」都加到这份 ---------- */
 var QP = { pid: '', f: { type: '', kp: '', diff: 0, q: '', fresh: false }, show: false };
@@ -10331,8 +11072,8 @@ function qEdit(q, onSave, title) {
     foot: '<button class="btn btn-light" data-act="modal-close">取消</button><button class="btn btn-dark" data-act="qe-save">保存</button>',
     mount: function (host) {
       host.querySelector('#qeBody').addEventListener('paste', function (e) {
-        var it = e.clipboardData && Array.prototype.filter.call(e.clipboardData.items || [], function (x) { return x.type && x.type.indexOf('image') === 0; })[0];
-        if (!it) return;
+        var cd = e.clipboardData, it = cd && Array.prototype.filter.call(cd.items || [], function (x) { return x.type && x.type.indexOf('image') === 0; })[0];
+        if (!it || (cd.getData('text/plain') || '').trim() || /<m:oMath|msEquation|<math/i.test(cd.getData('text/html') || '')) return;
         e.preventDefault(); qeSetImg(it.getAsFile());
       });
     }
@@ -10343,26 +11084,27 @@ function renderQE() {
   var el = $('#qeBody'); if (!el) return;
   var q = QE.q, choice = q.type === 'choice' || q.type === 'multi', h = '';
   h += '<div class="field"><label>题型</label><div class="chips">' + QT.map(function (t) { return '<button type="button" class="' + (q.type === t.id ? 'on' : '') + '" data-act="qe-type" data-v="' + t.id + '">' + t.t + '</button>'; }).join('') + '</div></div>';
-  h += '<div class="field"><label>题干<span class="req">*</span></label><textarea class="ta" id="qeStem" data-inp="qe-f" data-k="stem" style="min-height:96px" placeholder="' + (q.type === 'blank' ? '如：分解因式：x² − 5x + 6 = ____。（空用 ____ 表示）' : q.type === 'judge' ? '如：(a + b)² = a² + b²。（  ）' : '如：下列计算正确的是（  ）') + '">' + esc(q.stem) + '</textarea>' +
-    '<div class="hint">有图的题：截图后直接在这里 Ctrl+V 粘贴，或者<label class="lnk">上传图片<input type="file" accept="image/*" hidden data-chg="qe-img"></label>。上标、根号可以直接打：x² x³ √ ≠ ≤ ≥ π ° ⊥ ∥ △ ∠</div>' +
+  h += '<div class="field"><label class="mx-lab">题干<span class="req">*</span>' + mxBtn('#qeStem') + '</label><textarea class="ta" id="qeStem" data-inp="qe-f" data-k="stem" data-mx style="min-height:96px" placeholder="' + (q.type === 'blank' ? '如：分解因式：x² − 5x + 6 = ____。（空用 ____ 表示）' : q.type === 'judge' ? '如：(a + b)² = a² + b²。（  ）' : '如：下列计算正确的是（  ）') + '">' + esc(q.stem) + '</textarea>' +
+    '<div class="hint">分数、根号、上下标、方程组等点右上角「公式」插入；从 Word 复制带公式的题直接粘贴，公式会自动转好。有图的题：截图后直接在这里 Ctrl+V 粘贴，或者<label class="lnk">上传图片<input type="file" accept="image/*" hidden data-chg="qe-img"></label>。</div>' +
     (q.img ? '<div class="qe-img">' + qImgHTML(q) + '<button class="btn btn-xs btn-light" data-act="qe-img-del">' + ICON.trash + '去掉图片</button></div>' : '') + '</div>';
   if (choice) {
-    h += '<div class="field"><label>选项和答案<span class="muted" style="font-weight:400">（点字母设为正确答案' + (q.type === 'multi' ? '，可以选几个' : '') + '）</span></label><div class="qe-opts">' + q.opts.map(function (o, i) {
+    h += '<div class="field"><label class="mx-lab">选项和答案<span class="muted" style="font-weight:400">（点字母设为正确答案' + (q.type === 'multi' ? '，可以选几个' : '') + '）</span>' + mxBtn('.qe-opt .inp', '插到光标所在的选项') + '</label><div class="qe-opts">' + q.opts.map(function (o, i) {
       var on = q.ans.indexOf(OPT_L[i]) >= 0;
-      return '<div class="qe-opt"><button type="button" class="qe-l' + (on ? ' on' : '') + '" data-act="qe-ans-l" data-l="' + OPT_L[i] + '" title="设为正确答案">' + OPT_L[i] + '</button><input class="inp" value="' + esc(o) + '" data-inp="qe-opt" data-i="' + i + '" placeholder="选项 ' + OPT_L[i] + '">' + (q.opts.length > 2 ? '<button type="button" class="btn btn-xs btn-ghost" data-act="qe-opt-del" data-i="' + i + '" aria-label="删除这个选项">' + ICON.x + '</button>' : '') + '</div>';
+      return '<div class="qe-opt"><button type="button" class="qe-l' + (on ? ' on' : '') + '" data-act="qe-ans-l" data-l="' + OPT_L[i] + '" title="设为正确答案">' + OPT_L[i] + '</button><div class="grow qe-opt-in"><input class="inp" value="' + esc(o) + '" data-inp="qe-opt" data-i="' + i + '" data-mx placeholder="选项 ' + OPT_L[i] + '"></div>' + (q.opts.length > 2 ? '<button type="button" class="btn btn-xs btn-ghost" data-act="qe-opt-del" data-i="' + i + '" aria-label="删除这个选项">' + ICON.x + '</button>' : '') + '</div>';
     }).join('') + (q.opts.length < 8 ? '<button type="button" class="btn btn-xs btn-light" data-act="qe-opt-add">' + ICON.plus + '加一个选项</button>' : '') + '</div></div>';
   } else if (q.type === 'judge') {
     h += '<div class="field"><label>答案</label><div class="seg light">' + ['对', '错'].map(function (v) { return '<button type="button" class="' + (q.ans === v ? 'on' : '') + '" data-act="qe-judge" data-v="' + v + '">' + v + '</button>'; }).join('') + '</div></div>';
   } else {
-    h += '<div class="field"><label>答案' + (q.type === 'blank' ? '<span class="muted" style="font-weight:400">（几个空用 ； 隔开；有几种写法都算对用「或」连接）</span>' : '') + '</label><textarea class="ta" data-inp="qe-f" data-k="ans" style="min-height:' + (q.type === 'blank' ? 44 : 70) + 'px" placeholder="' + (q.type === 'blank' ? '如：(x − 2)(x − 3)' : '完整答案或答题要点，AI 批改时会照着给分') + '">' + esc(q.ans) + '</textarea></div>';
+    h += '<div class="field"><label class="mx-lab">答案' + (q.type === 'blank' ? '<span class="muted" style="font-weight:400">（几个空用 ； 隔开；有几种写法都算对用「或」连接）</span>' : '') + mxBtn('#qeAns') + '</label><textarea class="ta" id="qeAns" data-inp="qe-f" data-k="ans" data-mx style="min-height:' + (q.type === 'blank' ? 44 : 70) + 'px" placeholder="' + (q.type === 'blank' ? '如：(x − 2)(x − 3)' : '完整答案或答题要点，AI 批改时会照着给分') + '">' + esc(q.ans) + '</textarea></div>';
   }
-  h += '<div class="field"><label>解析 / 评分要点<span class="muted" style="font-weight:400">（选填，打印答案和 AI 批改主观题时会用到）</span></label><textarea class="ta" data-inp="qe-f" data-k="ana" style="min-height:56px">' + esc(q.ana) + '</textarea></div>';
+  h += '<div class="field"><label class="mx-lab">解析 / 评分要点<span class="muted" style="font-weight:400">（选填，打印答案和 AI 批改主观题时会用到）</span>' + mxBtn('#qeAna') + '</label><textarea class="ta" id="qeAna" data-inp="qe-f" data-k="ana" data-mx style="min-height:56px">' + esc(q.ana) + '</textarea></div>';
   var kps = allKps(q.sub).filter(function (k) { return q.kp.indexOf(k) < 0; }).slice(0, 6);
   h += '<div class="row3"><div class="field"><label>知识点</label><input class="inp" id="qeKp" value="' + esc(q.kp.join('，')) + '" data-inp="qe-kp" placeholder="如：完全平方公式">' +
     (kps.length ? '<div class="chips sm" style="margin-top:6px">' + kps.map(function (k) { return '<button type="button" data-act="qe-kp-add" data-v="' + esc(k) + '">+ ' + esc(k) + '</button>'; }).join('') + '</div>' : '') + '</div>' +
     '<div class="field"><label>难度</label><div class="seg light">' + [1, 2, 3].map(function (d) { return '<button type="button" class="' + (q.diff === d ? 'on' : '') + '" data-act="qe-diff" data-v="' + d + '">' + QDIFF[d] + '</button>'; }).join('') + '</div></div>' +
     '<div class="row2" style="gap:10px"><div class="field"><label>分值</label><input class="inp num" value="' + q.score + '" data-inp="qe-f" data-k="score" inputmode="decimal"></div><div class="field"><label>学科</label><input class="inp" value="' + esc(q.sub) + '" data-inp="qe-f" data-k="sub"></div></div></div>';
   el.innerHTML = h;
+  mxPrevAll(el);
 }
 UI.act['qe-type'] = function (el) {
   var q = QE.q, t = el.getAttribute('data-v'), was = q.type;
@@ -10559,6 +11301,7 @@ UI.act['qv-go'] = function () {
 
 /* ---------- 打印：试卷 / 答题卡 / 答案与解析 ---------- */
 var PRINT_CSS = '@page{size:A4;margin:16mm 15mm}*{box-sizing:border-box}body{font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;color:#111;font-size:14px;line-height:1.75;margin:0}' +
+  'math{font-family:math,"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:1.06em}.mx-b{display:block;text-align:center;margin:4px 0}mtd{padding:1px 0}' +
   'h1{font-size:20px;text-align:center;margin:0 0 4px;font-family:"PingFang SC","Microsoft YaHei",sans-serif}.sub{text-align:center;font-size:12.5px;color:#444;margin-bottom:10px}' +
   '.info{display:flex;justify-content:center;gap:26px;font-size:13.5px;margin:8px 0 14px}.info span{display:inline-block;min-width:90px;border-bottom:1px solid #111}' +
   '.sec{font-weight:700;margin:16px 0 6px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:14.5px}.sec small{font-weight:400;color:#444;font-size:12.5px}' +
@@ -10573,11 +11316,10 @@ function printDoc(title, body) {
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + PRINT_CSS + '</style></head><body>' + body + '<div class="foot">Developed by @赛博老爸</div><script>setTimeout(function(){window.print()},400)<\/script></body></html>');
   w.document.close();
 }
-function pStem(q) { return esc(q.stem).replace(/_{2,}|＿{2,}/g, '<span class="blank"></span>').replace(/\n/g, '<br>'); }
+function pStem(q) { return mathHTML(q.stem, { blank: 'blank' }); }
 function pOpts(q) {
   if (!q.opts.length) return '';
-  var mx = Math.max.apply(null, q.opts.map(function (o) { return o.length; })), cols = mx <= 9 ? 4 : mx <= 20 ? 2 : 1;
-  return '<div class="opts c' + cols + '">' + q.opts.map(function (o, i) { return '<div>' + OPT_L[i] + '. ' + esc(o) + '</div>'; }).join('') + '</div>';
+  return '<div class="opts c' + optCols(q) + '">' + q.opts.map(function (o, i) { return '<div>' + OPT_L[i] + '. ' + mathHTML(o) + '</div>'; }).join('') + '</div>';
 }
 function pImg(q) { var u = IMG.url(q.img); return u ? '<img src="' + u + '">' : ''; }
 function pSpace(q) { if (isObj(q)) return ''; return '<div class="space" style="height:' + clamp(Math.round(q.score * 12 + 30), 70, q.type === 'write' ? 520 : 280) + 'px"></div>'; }
@@ -10592,8 +11334,9 @@ function qPrint(p, mode) {
     b = '<h1>' + esc(p.title) + ' · 答案与解析</h1><div class="sub">满分 ' + fmtNum(paperTotal(p)) + ' 分</div>';
     secs.forEach(function (s) {
       b += '<div class="sec">' + s.cn + '、' + s.t + ' <small>（' + s.desc + '）</small></div>';
-      if (s.items.every(function (x) { return isObj(x.q) && x.q.ans.length <= 12; })) b += '<div class="ans">' + s.items.map(function (x) { return '<b>' + x.no + '.</b> ' + esc(x.q.ans || '—'); }).join('　 ') + '</div>';
-      s.items.forEach(function (x) { if (!(isObj(x.q) && x.q.ans.length <= 12) || x.q.ana) b += '<div class="ans"><b>' + x.no + '.</b> ' + (isObj(x.q) && x.q.ans.length <= 12 ? '' : esc(x.q.ans || '—').replace(/\n/g, '<br>')) + (x.q.ana ? '<div class="ana">' + esc(x.q.ana).replace(/\n/g, '<br>') + '</div>' : '') + '</div>'; });
+      var shortA = function (q) { return isObj(q) && mathPlain(q.ans).length <= 12; };
+      if (s.items.every(function (x) { return shortA(x.q); })) b += '<div class="ans">' + s.items.map(function (x) { return '<b>' + x.no + '.</b> ' + mathHTML(x.q.ans || '—'); }).join('　 ') + '</div>';
+      s.items.forEach(function (x) { if (!shortA(x.q) || x.q.ana) b += '<div class="ans"><b>' + x.no + '.</b> ' + (shortA(x.q) ? '' : mathHTML(x.q.ans || '—')) + (x.q.ana ? '<div class="ana">' + mathHTML(x.q.ana) + '</div>' : '') + '</div>'; });
     });
   } else if (mode === 'sheet') {
     b += '<div style="font-size:12px;color:#444;margin:-6px 0 8px">请用黑色签字笔作答；选择题在对应字母上打 √ 或涂黑；拍照批改时请把整张答题卡拍全、拍正。</div>';
@@ -10751,6 +11494,7 @@ function renderQI() {
     } else {
       h += QI.tab === 'paste' ? '<div class="muted" style="font-size:12.5px;line-height:1.75;margin-bottom:8px">从 Word、网页里把整套题复制过来粘贴。认得「1.」这样的题号、「A.」选项、「答案：」「解析：」，也认得最后统一给的「参考答案 1-5 BCADB」。也可以从 Excel 粘贴，第一行写表头：题型、题干、选项A…选项D、答案、解析、知识点、难度、分值。<button class="lnk" data-act="qi-sample">看一个例子</button></div>' :
         '<div class="muted" style="font-size:12.5px;line-height:1.75;margin-bottom:8px">格式比较乱（比如从图片识别出来的文字、题号选项混在一起）的，交给 AI 整理成标准格式。</div>' + (aiOK() ? (AIC.ready() ? '' : '<div class="muted" style="font-size:12.5px;margin:-4px 0 8px">没配置 API：点下面的按钮生成提示词，复制给任意 AI，再把回复粘回来。</div>') : '<div style="margin-bottom:10px">' + aiGateHTML('让 AI 整理', false, 'qi') + '</div>');
+      h += '<div class="mx-bar"><span class="muted">从 Word 复制带公式的题，公式会自动转好；也可以手动插入</span><button type="button" class="mx-btn" data-act="mx-open" data-for="#qiText">' + ICON.fx + '插入公式</button></div>';
       h += '<textarea class="ta" id="qiText" style="min-height:240px" placeholder="把题目粘贴到这里">' + esc(QI.text) + '</textarea>';
       if (QI.err) h += '<div class="msg-err" style="margin-top:8px">' + esc(QI.err) + '</div>';
       f += '<button class="btn btn-light" data-act="modal-close">取消</button><button class="btn btn-dark" data-act="qi-parse"' + (QI.tab === 'ai' && !aiOK() ? ' disabled' : '') + '>' + (QI.tab === 'ai' ? ICON.spark + (AIC.ready() ? '让 AI 整理' : '生成提示词') : '识别题目') + '</button>';
@@ -10763,7 +11507,7 @@ function renderQI() {
     h += '<div class="tbl-wrap" style="max-height:340px"><table class="tbl qi-tbl"><thead><tr><th style="width:30px"></th><th style="width:118px">题型</th><th>题目</th><th style="width:170px">答案</th><th style="width:64px">分值</th></tr></thead><tbody>' + QI.list.map(function (q, i) {
       var warn = /〔(公式|图)〕/.test(q.stem + q.opts.join('') + q.ans), ai = /^（AI 解答）/.test(q.ana);
       return '<tr class="' + (QI.pick[i] ? '' : 'off') + '"><td><input type="checkbox" data-chg="qi-pick" data-i="' + i + '"' + (QI.pick[i] ? ' checked' : '') + '></td><td><select class="sel" style="height:30px;font-size:12.5px;width:104px" data-chg="qi-type" data-i="' + i + '">' + QT.map(function (t) { return '<option value="' + t.id + '"' + (q.type === t.id ? ' selected' : '') + '>' + t.t + '</option>'; }).join('') + '</select></td>' +
-        '<td><div class="qi-row">' + (q._img ? '<img class="qi-thumb" src="' + q._img + '" alt="配图">' : '') + '<div class="grow"><div class="qi-stem">' + esc(qShort(q, 70)) + '</div><div class="muted" style="font-size:11.5px">' + [q.opts.length ? q.opts.length + ' 个选项' : '', q._img ? '带配图' : '', warn ? '<span class="dn">有没转成文字的公式</span>' : '', ai ? '<span style="color:#a86c00">答案是 AI 解的</span>' : ''].filter(Boolean).join(' · ') + '</div></div></div></td><td><input class="inp' + (q.ans ? '' : ' warn') + '" style="height:30px;font-size:12.5px" value="' + esc(q.ans) + '" data-inp="qi-ans" data-i="' + i + '" placeholder="没找到答案"></td><td><input class="inp num" style="height:30px;font-size:12.5px" value="' + q.score + '" data-inp="qi-score" data-i="' + i + '"></td></tr>';
+        '<td><div class="qi-row">' + (q._img ? '<img class="qi-thumb" src="' + q._img + '" alt="配图">' : '') + '<div class="grow"><div class="qi-stem' + (MX.has(q.stem) ? ' qi-stem-mx' : '') + '">' + (MX.has(q.stem) ? mathHTML(q.stem) : esc(qShort(q, 70))) + '</div><div class="muted" style="font-size:11.5px">' + [q.opts.length ? q.opts.length + ' 个选项' : '', q._img ? '带配图' : '', warn ? '<span class="dn">有没转成文字的公式</span>' : '', ai ? '<span style="color:#a86c00">答案是 AI 解的</span>' : ''].filter(Boolean).join(' · ') + '</div></div></div></td><td><input class="inp' + (q.ans ? '' : ' warn') + '" style="height:30px;font-size:12.5px" value="' + esc(q.ans) + '" data-inp="qi-ans" data-i="' + i + '" placeholder="没找到答案"></td><td><input class="inp num" style="height:30px;font-size:12.5px" value="' + q.score + '" data-inp="qi-score" data-i="' + i + '"></td></tr>';
     }).join('') + '</tbody></table></div>';
     h += '<div class="row3" style="margin-top:12px"><div class="field"><label>统一的知识点<span class="muted" style="font-weight:400">（只补没写知识点的题）</span></label><input class="inp" id="qiKp" value="' + esc(QI.kp) + '" placeholder="如：整式的乘法"></div><div class="field"><label>难度</label><div class="seg light" id="qiDiff">' + [[0, '不改'], [1, '基础'], [2, '中档'], [3, '较难']].map(function (d) { return '<button type="button" class="' + (QI.diff === d[0] ? 'on' : '') + '" data-act="qi-diff" data-v="' + d[0] + '">' + d[1] + '</button>'; }).join('') + '</div></div><div class="field"><label>来源</label><input class="inp" id="qiSrc" value="' + esc(QI.src || ('导入 ' + fmtMD(todayStr()))) + '"></div></div>';
     f += '<button class="btn btn-light" data-act="qi-back">' + ICON.back + '重新导入</button><button class="btn btn-dark" data-act="qi-go"' + (n ? '' : ' disabled') + '>导入 ' + n + ' 道题</button>';
@@ -10857,7 +11601,7 @@ function qiAddFiles(files) {
           var l2 = []; ex.banks.forEach(function (rows) { l2 = l2.concat(parseQRows(rows) || []); });
           l2 = l2.concat(qiFromText(ex.text, ex.imgs));
           var w = ex.warn, nt = [];
-          if (w.eq) nt.push('「' + f.name + '」里有 ' + w.eq + ' 个公式已经转成文字（如 x²、a/b、√），请顺手看一眼有没有转错。');
+          if (w.eq) nt.push('「' + f.name + '」里有 ' + w.eq + ' 个公式已经转好（简单的写成 x²、h₀，分数、根号这类显示成公式），请顺手看一眼有没有转错。');
           if (w.mathImg || w.wmf || w.eqFail) nt.push('「' + f.name + '」里有 ' + (w.mathImg + w.wmf + w.eqFail) + ' 处公式是图片或读不出的格式，标成了〔公式〕。');
           texts.push({ name: f.name, list: l2, text: ex.text, note: nt.join('') });
         });
@@ -11347,7 +12091,7 @@ function renderQBV() {
     h += '<div class="qbv-list">' + QBV.items.map(function (q) {
       var v = QBV.res[q.id], no = o.p.items.indexOf(q) + 1;
       return '<div class="qbv-it' + (v && QBV.pick[q.id] ? ' on' : '') + '">' + (v ? '<input type="checkbox" data-chg="qbv-pick" data-id="' + q.id + '"' + (QBV.pick[q.id] ? ' checked' : '') + ' aria-label="用这道变式题">' : '<span class="qbv-keep"></span>') +
-        '<div class="qbv-no">' + no + '</div><div class="qbv-o"><div class="qbv-lb">原题 · ' + qtName(q.type) + '</div>' + qBodyHTML(q, false) + (q.ans ? '<div class="qbv-ans">答案：' + esc(q.ans.length > 60 ? q.ans.slice(0, 60) + '…' : q.ans) + '</div>' : '') + '</div>' +
+        '<div class="qbv-no">' + no + '</div><div class="qbv-o"><div class="qbv-lb">原题 · ' + qtName(q.type) + '</div>' + qBodyHTML(q, false) + (q.ans ? '<div class="qbv-ans">答案：' + (MX.has(q.ans) ? mathHTML(q.ans) : esc(q.ans.length > 60 ? q.ans.slice(0, 60) + '…' : q.ans)) + '</div>' : '') + '</div>' +
         '<div class="qbv-v">' + (v ? '<div class="qbv-lb">换数据后</div>' + qBodyHTML(v, true) : '<div class="muted" style="font-size:12.5px;padding-top:18px">' + (qbvWhy(q) || (QBV.busy ? '等一下…' : '没换成功，保留原题')) + '</div>') + '</div></div>';
     }).join('') + '</div>';
     var miss = QBV.elig.filter(function (q) { return !QBV.res[q.id]; }).length;
@@ -11505,7 +12249,7 @@ function qmGridHTML(p, c, m) {
   var secs = paperSecs(p), stu = studentsOf(c.id), errN = {};
   if (m) p.items.forEach(function (q, i) { var n = 0, w = 0; stu.forEach(function (s) { var r = m.rows[s.id]; if (r && typeof r.g[i] === 'number') { n++; if (r.g[i] < q.score) w++; } }); errN[i] = n ? w + '/' + n : ''; });
   var h = '<table class="qm-tbl"><thead><tr><th rowspan="2" class="sk">学号</th><th rowspan="2" class="sk2">姓名</th><th rowspan="2" class="r">总分</th>' + secs.map(function (s) { return '<th colspan="' + s.items.length + '" class="sec">' + s.cn + '、' + s.t + '</th>'; }).join('') + '</tr><tr>' +
-    p.items.map(function (q, i) { var tip = '第 ' + (i + 1) + ' 题 · ' + qtName(q.type) + ' · ' + fmtNum(q.score) + ' 分' + (q.ans ? '<br>答案：' + esc(q.ans.slice(0, 40)) : '') + (q.stem ? '<br>' + esc(qShort(q, 40)) : '') + (errN[i] ? '<br>错 ' + errN[i] : ''); var an = isObj(q) && q.ans ? String(q.ans) : ''; return '<th class="qh" data-tip="' + esc(tip) + '"><b>' + (i + 1) + '</b><small class="qa' + (an ? '' : ' none') + '">' + (an ? esc(an.length > 5 ? an.slice(0, 4) + '…' : an) : isObj(q) ? '未填' : '主观') + '</small><small class="qs">' + fmtNum(q.score) + '分</small></th>'; }).join('') + '</tr></thead><tbody>';
+    p.items.map(function (q, i) { var tip = '第 ' + (i + 1) + ' 题 · ' + qtName(q.type) + ' · ' + fmtNum(q.score) + ' 分' + (q.ans ? '<br>答案：' + esc(mathPlain(q.ans).slice(0, 40)) : '') + (q.stem ? '<br>' + esc(qShort(q, 40)) : '') + (errN[i] ? '<br>错 ' + errN[i] : ''); var an = isObj(q) && q.ans ? mathPlain(q.ans) : ''; return '<th class="qh" data-tip="' + esc(tip) + '"><b>' + (i + 1) + '</b><small class="qa' + (an ? '' : ' none') + '">' + (an ? esc(an.length > 5 ? an.slice(0, 4) + '…' : an) : isObj(q) ? '未填' : '主观') + '</small><small class="qs">' + fmtNum(q.score) + '分</small></th>'; }).join('') + '</tr></thead><tbody>';
   stu.forEach(function (s, ri) {
     var r = m && m.rows[s.id], tot = rowTotal(p, r), done = rowDone(p, r);
     h += '<tr data-sid="' + s.id + '"><td class="sk num muted">' + esc(s.no || '') + '</td><td class="sk2"><button class="qm-nm" data-act="qm-rev" data-sid="' + s.id + '" title="逐份核对' + (r && r.rv ? '（已核对）' : '') + '">' + stuNmH(s) + '</button>' + (r && r.rv ? '<span class="qm-rv" title="已核对">' + ICON.check + '</span>' : '') + (r ? '<span class="qm-src ' + r.src + '" title="' + (r.src === 'ai' ? 'AI 批改' : '手动录入') + (r.note ? '：' + esc(r.note) : '') + '">' + (r.src === 'ai' ? 'AI' : '手') + '</span>' : '') + '</td><td class="r num qm-tot' + (done ? '' : ' part') + '">' + (tot === null ? '' : fmtNum(tot)) + '</td>';
@@ -11946,6 +12690,7 @@ function renderQK() {
   } else h += qkTblHTML();
   h += '<div class="muted" style="font-size:12.5px;margin-top:8px" id="qkSum">' + qkSumText() + '填好知识点，错题集就能按知识点统计。</div>';
   el.innerHTML = h;
+  mxPrevAll(el);
   var f = '';
   if (QK.vis.length && !QK.busy) f = qkVisFoot();
   else f = (QK.view === 'tbl' && !QK.edit ? '<button class="btn btn-ghost" data-act="qk-to-seg">' + ICON.back + '改回按段填</button>' : '') +
@@ -11957,8 +12702,8 @@ function qkTblHTML() {
   return '<div class="tbl-wrap qk-tbl-wrap"><table class="tbl qk-tbl"><thead><tr><th style="width:40px">题号</th><th style="width:118px">题型</th><th style="width:62px">分值</th><th>答案</th><th style="width:30%">评分要点 / 解答过程</th><th style="width:118px">知识点</th><th style="width:30px"></th></tr></thead><tbody>' + QK.items.map(function (q, i) {
     var obj = isObj(q), warn = q._miss || (obj && !q.ans);
     return '<tr class="' + (warn ? 'warn' : '') + '"><td class="num">' + (i + 1) + '</td><td><select class="sel" data-chg="qkt" data-i="' + i + '" data-k="type">' + QT.map(function (t) { return '<option value="' + t.id + '"' + (q.type === t.id ? ' selected' : '') + '>' + t.t + '</option>'; }).join('') + '</select></td><td><input class="inp num" value="' + fmtNum(q.score) + '" data-inp="qkt" data-i="' + i + '" data-k="score"></td>' +
-      '<td><input class="inp" value="' + esc(q.ans) + '" data-inp="qkt" data-i="' + i + '" data-k="ans" placeholder="' + (q._miss ? '没读到这一题' : obj ? '答案' : '最终答案（选填）') + '">' + (q.stem ? '<div class="qk-stem" title="' + esc(q.stem) + '">' + esc(qShort(q, 46)) + '</div>' : '') + '</td>' +
-      '<td><textarea class="ta" rows="1" data-inp="qkt" data-i="' + i + '" data-k="ana" placeholder="' + (obj ? '' : '主观题的评分要点，AI 批改时按这个给分') + '">' + esc(q.ana) + '</textarea></td><td><input class="inp" value="' + esc(q.kp.join('，')) + '" data-inp="qkt" data-i="' + i + '" data-k="kp"></td>' +
+      '<td><div class="qk-ans"><input class="inp" id="qkA' + i + '" value="' + esc(q.ans) + '" data-inp="qkt" data-i="' + i + '" data-k="ans" data-mx placeholder="' + (q._miss ? '没读到这一题' : obj ? '答案' : '最终答案（选填）') + '">' + mxBtn('#qkA' + i, '', true) + '</div>' + (q.stem ? '<div class="qk-stem" title="' + esc(mathPlain(q.stem)) + '">' + esc(qShort(q, 46)) + '</div>' : '') + '</td>' +
+      '<td><textarea class="ta" rows="1" data-inp="qkt" data-i="' + i + '" data-k="ana" data-mx placeholder="' + (obj ? '' : '主观题的评分要点，AI 批改时按这个给分') + '">' + esc(q.ana) + '</textarea></td><td><input class="inp" value="' + esc(q.kp.join('，')) + '" data-inp="qkt" data-i="' + i + '" data-k="kp"></td>' +
       '<td><button type="button" class="btn btn-xs btn-ghost" data-act="qkt-del" data-i="' + i + '" aria-label="删掉这一题">' + ICON.x + '</button></td></tr>';
   }).join('') + '</tbody></table></div><div style="margin-top:8px;display:flex;gap:8px"><button type="button" class="btn btn-xs btn-light" data-act="qkt-add">' + ICON.plus + '在最后加一题</button>' + (QK.edit ? '' : '') + '</div>';
 }
@@ -12158,7 +12903,7 @@ function renderQMR() {
     (r && r.note ? '<div class="qmr-note">' + ICON.spark + esc(r.note) + '</div>' : '') +
     '<div class="qmr-tbl-wrap"><table class="qmr-tbl"><thead><tr><th style="width:34px">题</th><th>标准答案</th><th style="width:36%">学生答案</th><th style="width:96px">得分</th></tr></thead><tbody>' + p.items.map(function (q, i) {
       var g = r ? r.g[i] : null, a = r ? r.a[i] || '' : '', obj = isObj(q);
-      return '<tr class="' + qmCellCls(g, q.score) + '"><td class="num">' + (i + 1) + '</td><td><div class="qmr-key" title="' + esc(q.ans || q.ana || '') + '">' + (esc(q.ans) || (q.ana ? '<span class="qmr-ana">' + esc(q.ana.replace(/\s+/g, ' ')) + '</span>' : '<span class="muted">没有</span>')) + '</div><small class="muted">' + qtName(q.type) + ' · ' + fmtNum(q.score) + ' 分</small></td>' +
+      return '<tr class="' + qmCellCls(g, q.score) + '"><td class="num">' + (i + 1) + '</td><td><div class="qmr-key" title="' + esc(mathPlain(q.ans || q.ana || '')) + '">' + (q.ans ? mathHTML(q.ans) : (q.ana ? '<span class="qmr-ana">' + mathHTML(q.ana.replace(/\s+/g, ' ')) + '</span>' : '<span class="muted">没有</span>')) + '</div><small class="muted">' + qtName(q.type) + ' · ' + fmtNum(q.score) + ' 分</small></td>' +
         '<td><input class="inp" value="' + esc(a) + '" data-inp="qmr-a" data-i="' + i + '" placeholder="' + (obj ? '改了会自动重新判分' : '') + '"></td><td><div class="qmr-g"><input class="inp num" value="' + (typeof g === 'number' ? fmtNum(g) : '') + '" data-inp="qmr-g" data-i="' + i + '" inputmode="decimal"><span>/ ' + fmtNum(q.score) + '</span></div></td></tr>';
     }).join('') + '</tbody></table></div></div></div>';
   el.innerHTML = h;
@@ -12259,7 +13004,7 @@ function qwClassHTML(st) {
     var q = it.q, wa = Object.keys(it.ans).sort(function (a, b) { return it.ans[b] - it.ans[a]; }).slice(0, 3), inB = QW.basket[it.k];
     return '<div class="qw-it"><div class="qw-rk num">' + (k + 1) + '</div><div class="grow" style="min-width:0"><div class="q-tags">' + qTagsHTML(q, '<span class="muted q-meta">' + esc(it.p.title) + ' 第 ' + (it.i + 1) + ' 题 · ' + fmtNum(q.score) + ' 分</span>') + '</div>' +
       (q.stem ? '<div class="qw-body">' + qBodyHTML(q, false) + '</div>' : '<div class="qw-body muted">' + esc(qwItemTitle(it)) + '</div>') +
-      '<div class="qw-ans"><span>正确答案：<b>' + esc(q.ans || '—') + '</b></span>' + (wa.length ? '<span>常见错误：' + wa.map(function (a) { return '<span class="tag red">' + esc(a.length > 18 ? a.slice(0, 18) + '…' : a) + '<b>' + it.ans[a] + ' 人</b></span>'; }).join('') + '</span>' : '') + '</div></div>' +
+      '<div class="qw-ans"><span>正确答案：<b>' + mathHTML(q.ans || '—') + '</b></span>' + (wa.length ? '<span>常见错误：' + wa.map(function (a) { return '<span class="tag red">' + esc(a.length > 18 ? a.slice(0, 18) + '…' : a) + '<b>' + it.ans[a] + ' 人</b></span>'; }).join('') + '</span>' : '') + '</div></div>' +
       '<div class="qw-side"><div class="qw-err"><b class="num">' + pct(it.err) + '</b><span>' + (isObj(q) ? '错误率 · 错 ' + it.wrong + ' / ' + it.n + ' 人' + (it.half ? '，半对 ' + it.half : '') : '失分率 · 平均 ' + fmtNum(it.got / it.n) + ' / ' + fmtNum(q.score) + ' 分，' + it.wrong + ' 人得分不到 60%') + '</span><i><em style="width:' + Math.round(it.err * 100) + '%"></em></i></div>' +
       '<div class="qw-btns"><button class="btn btn-xs btn-light" data-act="qw-who" data-k="' + it.k + '">谁错了</button>' + (q.stem ? '<button class="btn btn-xs btn-light" data-act="qw-var" data-k="' + it.k + '">' + ICON.spark + '出变式</button>' : '') + '<button class="btn btn-xs ' + (inB ? 'btn-dark' : 'btn-light') + '" data-act="qw-basket" data-k="' + it.k + '">' + (inB ? ICON.check + '已加入' : ICON.plus + '加入练习') + '</button></div></div></div>';
   }).join('') + (items.length > QW.n ? '<button class="btn btn-light" style="align-self:center" data-act="qw-more">再看 12 道（共 ' + items.length + ' 道有人错）</button>' : '') + (!items.length ? '<div class="muted" style="padding:20px;text-align:center">全对！没有错题</div>' : '') + '</div></div>';
@@ -12304,7 +13049,7 @@ function qwStuHTML(st) {
   if (kk.length) h += '<div class="qw-kps">错在：' + kk.slice(0, 8).map(function (k) { return '<span class="tag kp">' + esc(k) + '<b style="font-weight:500;margin-left:6px;opacity:.75">' + byKp[k] + ' 题</b></span>'; }).join('') + '</div>';
   h += '<div class="qw-wlist">' + (cur.wrong.length ? cur.wrong.map(function (w, k) {
     return '<div class="qw-w"><div class="q-tags">' + qTagsHTML(w.q, '<span class="muted q-meta">' + esc(fmtShort(w.p.date) + ' ' + w.p.title) + ' 第 ' + (w.i + 1) + ' 题</span>') + '</div>' + (w.q.stem ? qBodyHTML(w.q, false) : '<div class="muted">' + qtName(w.q.type) + '（答案卡上的题，没有题干）</div>') +
-      '<div class="qw-ans"><span class="mine">TA 的答案：<b>' + esc(w.a || '（没作答或没录）') + '</b></span><span>正确答案：<b>' + esc(w.q.ans || '—') + '</b></span><span class="num">得 ' + fmtNum(w.g) + ' / ' + fmtNum(w.q.score) + ' 分</span></div></div>';
+      '<div class="qw-ans"><span class="mine">TA 的答案：<b>' + esc(w.a || '（没作答或没录）') + '</b></span><span>正确答案：<b>' + mathHTML(w.q.ans || '—') + '</b></span><span class="num">得 ' + fmtNum(w.g) + ' / ' + fmtNum(w.q.score) + ' 分</span></div></div>';
   }).join('') : '<div class="empty">这个范围里全对，太棒了</div>') + '</div></div></div>';
   return h;
 }
@@ -12330,7 +13075,7 @@ function wrongBookHTML(u) {
   return '<div class="page"><div class="wb-head"><b>' + esc(s.name) + ' 的错题本</b><span>' + esc(stuClsName(s.id)) + ' · ' + esc(s.no || '') + ' · ' + todayStr() + ' · 共 ' + u.wrong.length + ' 题</span></div>' + u.wrong.map(function (w, k) {
     var q = w.q;
     return '<div class="q"><span class="no">' + (k + 1) + '.</span><small>【' + qtName(q.type) + (q.kp.length ? ' · ' + esc(q.kp.join('、')) : '') + '】' + esc(w.p.title) + ' 第 ' + (w.i + 1) + ' 题</small><br>' + (q.stem ? pStem(q) + pImg(q) + pOpts(q) : '') +
-      '<div style="margin:4px 0 0 1.6em;font-size:13px"><span class="mine">我的答案：' + esc(w.a || '（空）') + '</span>　正确答案：' + esc(q.ans || '—') + '</div>' + (q.ana ? '<div class="ana">解析：' + esc(q.ana) + '</div>' : '') + '<div class="lines" style="margin-left:1.6em"><div></div><div></div></div></div>';
+      '<div style="margin:4px 0 0 1.6em;font-size:13px"><span class="mine">我的答案：' + esc(w.a || '（空）') + '</span>　正确答案：' + mathHTML(q.ans || '—') + '</div>' + (q.ana ? '<div class="ana">解析：' + mathHTML(q.ana) + '</div>' : '') + '<div class="lines" style="margin-left:1.6em"><div></div><div></div></div></div>';
   }).join('') + '</div>';
 }
 UI.act['qw-print-one'] = function (el) { var sid = el.getAttribute('data-sid'), u = qwStats().stus.filter(function (x) { return x.sid === sid; })[0]; if (!u || !u.wrong.length) { UI.toast('没有错题'); return; } printDoc(stuById(sid).name + ' 的错题本', wrongBookHTML(u)); };
