@@ -64,3 +64,11 @@
 English summary (the Chinese text above prevails):
 
 Copyright (c) 2026 赛博老爸. Free for personal, non-commercial use. You may use, copy, modify and create derivative works, and share them, as long as you keep the copyright notice and this license, mark your changes, and license derivative works under the same terms. Any form of commercial use is prohibited without prior written permission from the author. Provided "as is", without warranty of any kind.
+
+------------------------------------------------------------
+
+第三方数据 / Third-party data
+
+互动课件「生字笔顺」用到的笔顺数据来自开源项目 Make Me a Hanzi / hanzi-writer-data，
+源自文鼎科技（Arphic Technology）的 PL 字体，按 Arphic Public License 授权，
+许可全文见 licenses/ARPHICPL.TXT。这部分数据不在上面这份协议的范围之内。
