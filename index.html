@@ -22689,12 +22689,8 @@ CW_PARTS.push(function (CW) {
     return '<div class="hn-deco">' + h + '</div>';
   };
   H.cloud = function (style) { return '<svg class="hn-cloud" style="' + style + '" viewBox="0 0 220 90"><path d="M30 70c-18 0-26-22-8-30 2-16 22-22 34-12 8-18 38-20 46 2 14-10 36 0 32 18 22 0 26 22 8 22z" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 60c6-8 18-8 22 0M96 56c8-10 24-8 26 4" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="round"/></svg>'; };
-  H.top = function (m) {
-    var h = '';
-    if (m.cls) h += '<span class="hn-chip">' + E(m.cls) + '</span>';
-    if (m.exam) h += '<span class="hn-chip c2">' + E(m.exam) + '</span>';
-    return h ? '<div class="hn-top hn-a">' + h + '</div>' : '';
-  };
+  /* 左上角原来有「班级 · 考试」两个小标签，但它们取的是整套的设置，页面上改不了，6.0 起不再显示（封面用自己的「标题上面的小字」） */
+  H.top = function () { return ''; };
   H.foot = function (m) { return '<div class="hn-foot">' + (m.foot ? '<span>' + E(m.foot) + '</span>' : '') + (m.n > 1 ? '<span class="hn-pg">' + ('0' + m.pg).slice(-2) + ' / ' + ('0' + m.n).slice(-2) + '</span>' : '') + '</div>'; };
   /* 标题：大字 + 底下一抹水彩；sub 是下面那条小标语 */
   H.head = function (title, sub, o) {
@@ -23714,12 +23710,12 @@ CW_PARTS.push(function (CW) {
   var DM_L = { cls: '四年级（3）班', exam: '期末考试' };
   CW.hdef('hn-letter', {
     name: '成绩寄语卡', ico: '💌', desc: '一人一张：这次的各科成绩，加上老师想对他说的话。导出图片私发给家长，不要投在大屏上公开',
-    fields: [{ k: 'title', t: 'text', l: '大标题' }, { k: 'name', t: 'text', l: '学生姓名', keep: 1 },
+    fields: [{ k: 'title', t: 'text', l: '大标题' }, { k: 'name', t: 'text', l: '学生姓名', keep: 1 }, { k: 'cls', t: 'text', l: '班级', ph: '不填就不显示', keep: 1 }, { k: 'exam', t: 'text', l: '考试', ph: '不填就不显示', keep: 1 },
       { k: 'items', t: 'list', l: '各科成绩（最多 9 科）', row: 'sub', max: 9, add: '加一科', of: [{ k: 'sub', t: 'text', l: '科目' }, { k: 'score', t: 'text', l: '分数', score: 1, keep: 1 }, { k: 'full', t: 'text', l: '满分', keep: 1 }] },
       { k: 'tl', t: 'text', l: '总分那一栏叫什么', ph: '总成绩' }, { k: 'total', t: 'text', l: '总分', score: 1, keep: 1 }, { k: 'full', t: 'text', l: '总分的满分', keep: 1 },
       { k: 'hello', t: 'text', l: '称呼', ph: '知夏同学：', keep: 1 }, { k: 'body', t: 'lines', l: '老师想对你说（一行一段）' }, { k: 'sign', t: 'text', l: '落款', ph: '王老师' }],
     arts: ['lt-book', 'lt-books', 'lt-env', 'lt-stack'], artsOf: artsOf(['lt-book', 'lt-books', 'lt-env', 'lt-stack'], [['items', 'sub', 'sub']]),
-    presets: [{ name: '成绩寄语卡', p: dm({ title: '老师寄语', name: '林知夏', items: [{ sub: '语文', score: '92', full: '100' }, { sub: '数学', score: '96', full: '100' }, { sub: '英语', score: '89', full: '100' }], tl: '总成绩', total: '277', full: '300', hello: '知夏同学：',
+    presets: [{ name: '成绩寄语卡', p: dm({ title: '老师寄语', name: '林知夏', cls: '四年级（3）班', exam: '期中考试', items: [{ sub: '语文', score: '92', full: '100' }, { sub: '数学', score: '96', full: '100' }, { sub: '英语', score: '89', full: '100' }], tl: '总成绩', total: '277', full: '300', hello: '知夏同学：',
       body: ['这次考试总成绩 277 分，数学 96 分，表现值得肯定。', '接下来，每天用 10 分钟跟读英语，把不熟悉的单词放进短句里练习；每周整理几道错题，写清原因，隔几天再独立做一遍。', '一次成绩是成长的记录。愿你按自己的节奏，认真积累，稳稳向前。'], sign: '王老师' }, DM_L) }],
     mount: function (host, p, env) {
       var it = H.list(p.items, 9), k = it.length, cols = k <= 3 ? Math.max(1, k) : k === 4 ? 2 : 3, rows = Math.max(1, Math.ceil(k / cols));
@@ -23728,7 +23724,7 @@ CW_PARTS.push(function (CW) {
       var lh = Math.round(fs * 1.62);
       return H.mount(host, p, env, 'jiyu', function (m) {
         var gw = 700, gh = 300, cw = (gw - (cols - 1) * 18) / cols, ch = (gh - (rows - 1) * 16) / rows, big = rows === 1, sm = rows >= 3;
-        var info = [['姓名', p.name || ''], ['班级', m.cls], ['考试', m.exam]].filter(function (x) { return x[1]; });
+        var info = [['姓名', p.name || ''], ['班级', p.cls != null ? p.cls : m.cls], ['考试', p.exam != null ? p.exam : m.exam]].filter(function (x) { return x[1]; });
         var tot = H.sc(m, p.total);
         return H.head(p.title || '', '', { cls: 'hn-jy-h', fit: 760 }) +
           '<div class="hn-jy-info hn-a" style="--d:.1s"><i class="hn-jy-tape a"></i><i class="hn-jy-tape b"></i><span data-fit="860">' + info.map(function (x) { return '<em>' + x[0] + '：</em>' + E(x[1]); }).join('<i class="hn-jy-dot"></i>') + '</span></div>' +
@@ -24876,7 +24872,7 @@ UI.act['ck-ai-edit'] = function () {
    数可以自己填，也可以从工作台里直接取：成绩（班级均分、各科第一、进步之星……）、课程表、作业、值日表、谈话家访记录、课堂点评、考勤
    ========================================================= */
 var HN = { ed: null, play: null, io: null, th: 'water', gen: null, bg: null, cat: 'all', newCat: 'honor' };
-/* 四类模板：tag 是新建时左上角第二个小标签的默认值 */
+/* 四类模板：tag 是新建时「考试 / 主题」的默认值 */
 var HN_CATS = [
   { id: 'honor', name: '班级荣誉', ico: '🏆', tag: '期中考试', title: '期中考试荣誉展示', desc: '考完试表扬：第一名、各科第一、进步之星、光荣榜', types: ['hn-cover', 'hn-moment', 'hn-top', 'hn-subs', 'hn-prog', 'hn-break', 'hn-roll', 'hn-model', 'hn-group', 'hn-goal'] },
   { id: 'score', name: '成绩汇报', ico: '📊', tag: '成绩汇报', title: '期中考试成绩汇报', desc: '家长会、年级会上汇报全班成绩；也能给每位同学做一张成绩寄语卡', types: ['hn-class', 'hn-grade', 'hn-dist', 'hn-reach', 'hn-letter'] },
@@ -24909,7 +24905,13 @@ function hnMeta(d, i) { var m = Object.assign({}, d.meta); m.pg = i + 1; m.n = d
 function hnScene(d, i) { var s = d.scenes[i]; if (!s) return null; var p = Object.assign({}, s.p); p._m = hnMeta(d, i); return { id: s.id, type: s.type, title: s.title || (CW.types[s.type] || {}).name || '', p: p }; }
 function hnPlayData(d) { return { title: d.title, scenes: d.scenes.map(function (s, i) { return hnScene(d, i); }) }; }
 function hnEnv(extra) { var e = { host: true, asset: ASSET.url }; if (extra) Object.keys(extra).forEach(function (k) { e[k] = extra[k]; }); return e; }
-function hnTpl(type, meta) { var d = CW.types[type], pr = d.presets[0]; var p = deepClone(pr.p); delete p._m; return { id: uid('sc'), type: type, title: d.name, p: p }; }
+/* meta：这一套的班级、考试。封面的小字、寄语卡的班级和考试是那一页自己的栏，新加页面时先按这一套填好，之后在那一页改 */
+function hnTpl(type, meta) {
+  var d = CW.types[type], pr = d.presets[0]; var p = deepClone(pr.p); delete p._m;
+  if (meta && type === 'hn-cover' && meta.cls) p.kicker = meta.cls;
+  if (meta && type === 'hn-letter') { p.cls = meta.cls || ''; p.exam = meta.exam || ''; }
+  return { id: uid('sc'), type: type, title: d.name, p: p };
+}
 function hnCreate(title, meta, scenes) {
   var d = { id: uid('hn'), title: title || '班级大屏', meta: Object.assign(hnMetaDefault(), meta || {}), scenes: scenes || [], auto: 0, ct: Date.now(), ut: Date.now() };
   S.honor.push(d); save(); return d;
@@ -25044,7 +25046,7 @@ function hnLetterRow(D, p) {
 function hnLetterFill(D, p, r) {
   r = r || hnLetterRow(D, p); if (!r) return;
   var hr = D.mode === 'hr', t = S.settings.teacher || {};
-  p.sid = r.sid; p.name = r.name;
+  p.sid = r.sid; p.name = r.name; p.cls = D.cls || ''; p.exam = D.exam || '';
   var its = D.subs.map(function (s) { var v = r.subs ? r.subs[s.name] : undefined; return { sub: s.name, score: typeof v === 'number' ? hnF(v) : '—', full: hnF(s.full), r: typeof v === 'number' && s.full ? v / s.full : null }; });
   p.items = its.map(function (x) { return { sub: x.sub, score: x.score, full: x.full }; });
   p.tl = hr ? '总成绩' : D.own + '成绩'; p.total = hnF(r.total); p.full = hnF(D.full);
@@ -25211,7 +25213,7 @@ UI.register('honor', {
 UI.act['hn-th-pre'] = function (el) { HN.th = el.getAttribute('data-th'); UI.rerender(); };
 UI.act['hn-try'] = function (el) { var t = el.getAttribute('data-t'), sc = hnTpl(t); hnPlayRaw({ title: '模板预览 · ' + CW.types[t].name, scenes: [{ type: t, title: CW.types[t].name, p: Object.assign(sc.p, { _m: { cls: '四年级（3）班', exam: hnCat(t).tag, theme: HN.th } }) }] }, 0); };
 UI.act['hn-cat'] = function (el) { HN.cat = el.getAttribute('data-cat') || 'all'; UI.rerender(); setTimeout(function () { var t = $('#hnTpls'); if (t && el.closest('.hn-scenes')) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30); };
-UI.act['hn-use'] = function (el) { var t = el.getAttribute('data-t'), hc = hrCls(), d = hnCreate(CW.types[t].name, { cls: hc ? hnClsLabel(hc) : '四年级（3）班', exam: hnCat(t).tag, theme: HN.th }, [hnTpl(t)]); UI.go('honor', { edit: d.id }); UI.toast('已新建：示例里的名字和分数换成自己班的就行'); };
+UI.act['hn-use'] = function (el) { var t = el.getAttribute('data-t'), hc = hrCls(), mt = { cls: hc ? hnClsLabel(hc) : '四年级（3）班', exam: hnCat(t).tag, theme: HN.th }, d = hnCreate(CW.types[t].name, mt, [hnTpl(t, mt)]); UI.go('honor', { edit: d.id }); UI.toast('已新建：示例里的名字和分数换成自己班的就行'); };
 UI.act['hn-edit'] = function (el) { UI.closePop(); UI.go('honor', { edit: el.getAttribute('data-id') }); };
 UI.act['hn-play'] = function (el) { UI.closePop(); var d = hnById(el.getAttribute('data-id')); if (d) hnPlay(d, 0); };
 UI.act['hn-more'] = function (el) {
@@ -25234,7 +25236,7 @@ UI.act['hn-new'] = function (el) {
 function hnNewDraw() {
   var c = hnCatById(HN.newCat), hc = hrCls(), el = $('#hnNB'); if (!el) return;
   $('#hnNCat').innerHTML = HN_CATS.map(function (x) { return '<button class="' + (x.id === c.id ? 'on' : '') + '" data-act="hn-new-cat" data-cat="' + x.id + '">' + x.ico + ' ' + esc(x.name) + '</button>'; }).join('');
-  el.innerHTML = '<div class="hint" style="margin:-4px 0 12px">' + esc(c.desc) + '</div><div class="row2"><div class="field"><label>名字</label><input class="inp" id="hnNT" value="' + esc(c.title) + '"></div><div class="field"><label>左上角的两个小标签（每一页都有）</label><div style="display:flex;gap:8px"><input class="inp" id="hnNC" value="' + esc(hc ? hnClsLabel(hc) : '') + '" placeholder="比如：四年级（3）班"><input class="inp" id="hnNE" value="' + esc(c.tag) + '" placeholder="比如：期中考试"></div></div></div>' +
+  el.innerHTML = '<div class="hint" style="margin:-4px 0 12px">' + esc(c.desc) + '</div><div class="row2"><div class="field"><label>名字</label><input class="inp" id="hnNT" value="' + esc(c.title) + '"></div><div class="field"><label>班级 · 考试（封面和寄语卡上用，之后在那一页能改）</label><div style="display:flex;gap:8px"><input class="inp" id="hnNC" value="' + esc(hc ? hnClsLabel(hc) : '') + '" placeholder="比如：四年级（3）班"><input class="inp" id="hnNE" value="' + esc(c.tag) + '" placeholder="比如：期中考试"></div></div></div>' +
     '<div class="field"><label>画风</label><div id="hnNTh">' + hnThemeChips(HN.newTh, 'hn-new-th') + '</div></div>' +
     '<div class="field"><label>要哪几页</label><div class="hn-pick">' + c.types.map(function (t) { var d = CW.types[t]; return '<label><input type="checkbox" value="' + t + '"' + (HN_NEW_OFF[t] ? '' : ' checked') + '><b>' + esc(d.name) + '</b><span>' + esc(d.desc) + '</span></label>'; }).join('') + '</div></div>' +
     '<div class="hint">模板里是示例的内容，建好以后换成自己班的；想直接用工作台里的数（成绩、课程表、作业、值日、谈话家访记录），点「一键生成」。别的类的页面，建好以后在编辑器里「加一页」也能加。</div>';
@@ -25243,7 +25245,8 @@ UI.act['hn-new-cat'] = function (el) { HN.newCat = el.getAttribute('data-cat'); 
 UI.act['hn-new-th'] = function (el) { HN.newTh = el.getAttribute('data-th'); $('#hnNTh').innerHTML = hnThemeChips(HN.newTh, 'hn-new-th'); };
 UI.act['hn-new-go'] = function () {
   var ts = $$('.hn-pick input:checked').map(function (x) { return x.value; }); if (!ts.length) { UI.toast('至少勾一页'); return; }
-  var d = hnCreate($('#hnNT').value.trim() || '班级大屏', { cls: $('#hnNC').value.trim(), exam: $('#hnNE').value.trim(), theme: HN.newTh === 'ai' ? 'water' : HN.newTh }, ts.map(function (t) { return hnTpl(t); }));
+  var mt = { cls: $('#hnNC').value.trim(), exam: $('#hnNE').value.trim(), theme: HN.newTh === 'ai' ? 'water' : HN.newTh };
+  var d = hnCreate($('#hnNT').value.trim() || '班级大屏', mt, ts.map(function (t) { return hnTpl(t, mt); }));
   var ai = HN.newTh === 'ai'; UI.closeModal(); UI.go('honor', { edit: d.id }); if (ai) setTimeout(function () { hnAiBg(); }, 120);
 };
 
@@ -25436,6 +25439,8 @@ var HN_AI_TIPS = {
 function hnForm() {
   var el = $('#hnForm'), sc = hnSc(), d = hnEd(); if (!el) return; if (!sc) { el.innerHTML = ''; return; }
   var def = CW.types[sc.type], top = el.scrollTop; if (!def) { el.innerHTML = '<div class="ck-fh">这一页的模板这个版本不认识</div>'; return; }
+  // 旧的寄语卡：班级、考试原来取整套的设置，改不了；打开时抄进这一张自己的栏里，之后就能改
+  if (sc.type === 'hn-letter' && d && sc.p.cls == null) { sc.p.cls = d.meta.cls || ''; sc.p.exam = d.meta.exam || ''; hnTouch(d); }
   var tips = HN_AI_TIPS[sc.type] || HN_AI_TIPS._, h = '<div class="ck-fh"><b class="ck-ico">' + esc(def.ico || '') + '</b><div><b>' + esc(def.name) + '</b><span>' + esc(def.desc) + '</span></div></div>';
   var kd = hnKind(sc.type), ft = HN_FILLTIP[sc.type] || (kd === 'exam' ? '名字和分数可以从成绩里直接取' : '');
   if (kd && (kd === 'exam' ? hnClassesWithData().length : S.classes.length)) h += '<div class="hn-fillrow">' + ICON.chart + '<span>' + esc(ft) + '</span><button class="btn btn-xs btn-dark" data-act="hn-data" data-one="1">' + (sc.type === 'hn-letter' ? '选一位同学' : '取这一页的数') + '</button></div>';
@@ -25496,7 +25501,7 @@ function hnSrcData(d, kd) {
 }
 function hnFillOne(kd, X, t, p) { (kd === 'daily' ? HN_FILL_D : kd === 'work' ? HN_FILL_W : HN_FILL)[t](X, p); }
 UI.act['hn-add-do'] = function (el) {
-  var d = hnEd(), t = el.getAttribute('data-t'), sc = hnTpl(t), kd = hnKind(t), X = hnSrcData(d, kd);
+  var d = hnEd(), t = el.getAttribute('data-t'), sc = hnTpl(t, d.meta), kd = hnKind(t), X = hnSrcData(d, kd);
   if (X) hnFillOne(kd, X, t, sc.p);
   d.scenes.splice(HN.ed.i + 1, 0, sc); HN.ed.i = Math.min(d.scenes.length - 1, HN.ed.i + (d.scenes.length > 1 ? 1 : 0)); hnTouch(d); UI.closeModal(); hnList(); hnForm(); hnPreview(); hnBarData();
   UI.toast(X ? (kd === 'exam' ? '加好了：数是从「' + X.exam + '」里取的' : kd === 'daily' ? '加好了：内容是从 ' + X.day + ' 的课表、作业、值日里取的' : '加好了：次数是从 ' + X.label + '的记录里数的') : '加好了：示例的内容换成自己班的');
@@ -25510,7 +25515,7 @@ UI.act['hn-ed-th'] = function (el) {
 };
 UI.act['hn-set'] = function () {
   var d = hnEd(), m = d.meta, th = CW.hn.theme(m.theme);
-  UI.modal({ title: '整套设置', body: '<div class="row2"><div class="field"><label>班级（每页左上角）</label><input class="inp" id="hnSC" value="' + esc(m.cls) + '"></div><div class="field"><label>考试（每页左上角）</label><input class="inp" id="hnSE" value="' + esc(m.exam) + '"></div></div>' +
+  UI.modal({ title: '整套设置', body: '<div class="row2"><div class="field"><label>班级</label><input class="inp" id="hnSC" value="' + esc(m.cls) + '"></div><div class="field"><label>考试 / 主题</label><input class="inp" id="hnSE" value="' + esc(m.exam) + '"></div></div><div class="hint" style="margin:-6px 0 12px">页面上不单独显示了。封面的小字、寄语卡上的班级和考试在那一页自己改；这里写的，新加封面、寄语卡时会先填上，让 AI 写文字时也作参考。</div>' +
     '<div class="field"><label>页脚（每页左下角，可以不写）</label><input class="inp" id="hnSF" value="' + esc(m.foot) + '" placeholder="比如：星河实验小学 · 2026 年 11 月"></div>' +
     '<label class="chk" style="margin-bottom:6px"><input type="checkbox" id="hnSH"' + (m.hide ? ' checked' : '') + '>只表扬名字，不显示学生分数</label><div class="hint" style="margin:0 0 14px 24px">学校不让公开学生分数时打开：名字、称号照常显示，个人分数都隐去；班级均分、分数段这些整体数据照常显示。</div>' +
     (m.theme === 'water' || m.theme === 'clean' ? '<label class="chk"><input type="checkbox" id="hnSI"' + ((m.illus === undefined ? th.illus : m.illus) ? ' checked' : '') + '>放小朋友插画' + (m.theme === 'clean' ? '（清新简约默认不放）' : '（水彩童趣默认放，中学可以关掉）') + '</label>' : '') +
